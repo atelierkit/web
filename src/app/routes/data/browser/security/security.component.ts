@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import type { STChange, STColumn, STPage } from '@delon/abc/st';
+import type { SFButton, SFSchema, SFUISchema } from '@delon/form';
 import { SHARED_IMPORTS } from '@shared';
 
 import { DataService, type SecurityQuery, type SecurityRow } from '../../data.service';
@@ -11,18 +12,20 @@ import {
   securitiesPageTotal,
   sortHint,
 } from '../browser.format';
-import { DataSecuritySuggestComponent } from '../security-suggest.component';
 
 /**
  * 证券清单页签（7 列 + 三态排序 + 服务端分页）
  *
- * 关键字栏带联想：候选取自 `data/security/suggest`，选中后回填**规范代码**并立即查询。
+ * 注 1：查询条件走动态表单（`sf mode="search"`）—— 关键字是自定义小部件 `securitySuggest`
+ * （候选取 `data/security/suggest`，选中后回填**规范代码**并立即查询），类型 / 交易所是内置 select
+ * 注 2：`query` 只保存**已提交**的条件快照，翻页与排序都复用这份快照；
+ * 表单里改而未提交的内容不进 `query`，因此不会出现「翻页把没生效的输入带进请求」
  */
 @Component({
   selector: 'data-security',
   templateUrl: './security.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [...SHARED_IMPORTS, DataSecuritySuggestComponent],
+  imports: [...SHARED_IMPORTS],
 })
 export class DataSecurityComponent implements OnInit {
   private readonly dataSrv = inject(DataService);
@@ -41,7 +44,7 @@ export class DataSecurityComponent implements OnInit {
   readonly total = signal(0);
   /** 全市场总数 */
   readonly marketTotal = signal(0);
-  /** 查询条件 */
+  /** 已提交的查询条件 */
   readonly query = signal<SecurityQuery>({});
   /** 是否有过滤条件（不含排序） */
   readonly hasFilter = signal(false);
@@ -95,6 +98,34 @@ export class DataSecurityComponent implements OnInit {
     { label: '北京', value: 'Beijing' },
   ];
 
+  /** 查询条件表单，注：三个字段都不设 `title`，靠控件自身的 placeholder 说明用途 */
+  readonly schema: SFSchema = {
+    properties: {
+      keyword: { type: 'string' },
+      type: { type: 'string', enum: this.typeOptions },
+      market: { type: 'string', enum: this.marketOptions },
+    },
+  };
+
+  /** 查询条件表单样式 */
+  readonly ui: SFUISchema = {
+    // 注：不固定标签宽度（本表单没有标签），`mode="search"` 下各控件按自然宽度排列
+    '*': { spanLabelFixed: 0 },
+    $keyword: { widget: 'securitySuggest', placeholder: '关键字（代码或名称）', width: 260 },
+    $type: { widget: 'select', placeholder: '类型', allowClear: true, width: 140 },
+    $market: { widget: 'select', placeholder: '交易所', allowClear: true, width: 140 },
+  };
+
+  /** 表单初值，注：条件为空即「全部」，与后端缺省一致 */
+  readonly formData = signal<Record<string, unknown>>({
+    keyword: '',
+    type: null,
+    market: null,
+  });
+
+  /** 表单按钮，注：`mode="search"` 取 `search` 作为提交按钮文案，不设「重置」避免清空条件却仍显示旧结果 */
+  readonly button: SFButton = { search: '查询' };
+
   /** 页面初始化 */
   ngOnInit(): void {
     this.load();
@@ -127,30 +158,27 @@ export class DataSecurityComponent implements OnInit {
       });
   }
 
-  /** 关键字输入 */
-  onKeyword(value: string): void {
-    this.query.update((q) => ({ ...q, keyword: value }));
-  }
-
-  /** 类型筛选 */
-  onType(value: string | null): void {
-    this.query.update((q) => ({ ...q, type: value ?? undefined }));
-  }
-
-  /** 交易所筛选 */
-  onMarket(value: string | null): void {
-    this.query.update((q) => ({ ...q, market: value ?? undefined }));
+  /**
+   * 提交查询（按钮 / 回车 / 选中联想候选都会走到这里）
+   *
+   * @param value 表单值
+   */
+  search(value: Record<string, unknown>): void {
+    /** 关键字，注：去空白后为空即不参与过滤 */
+    const keyword = String(value['keyword'] ?? '').trim();
+    // 注：`select` 清空后给的是 null，归一成 undefined，否则请求参数里会带上字符串 "null"
+    this.query.set({
+      keyword: keyword === '' ? undefined : keyword,
+      type: (value['type'] as string | null) ?? undefined,
+      market: (value['market'] as string | null) ?? undefined,
+    });
+    this.pi.set(1);
+    this.load();
   }
 
   /** 上市日期三态排序 */
   toggleSort(): void {
     this.sort.set(nextSort(this.sort()));
-    this.pi.set(1);
-    this.load();
-  }
-
-  /** 查询（回车/点按钮） */
-  search(): void {
     this.pi.set(1);
     this.load();
   }
