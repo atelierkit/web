@@ -31,7 +31,6 @@ import { zh_CN as zorroLang } from 'ng-zorro-antd/i18n';
 import { ICONS } from '../style-icons';
 import { ICONS_AUTO } from '../style-icons-auto';
 import { provideBindAuthRefresh } from './core/net';
-import { SecuritySuggestWidget } from './routes/data/browser/security-suggest.widget';
 import { routes } from './routes/routes';
 
 /**
@@ -80,9 +79,7 @@ const providers: Array<Provider | EnvironmentProviders> = [
   provideCellWidgets(...CELL_WIDGETS),
   provideSTWidgets(...ST_WIDGETS),
   provideSFConfig({
-    // 注：证券联想小部件属于 data 域（依赖 `DataService`），不放进 `shared/json-schema` —— 那会让 shared 反向依赖 routes；
-    // 代价是它随本文件进主包，不再随 data 路由懒加载
-    widgets: [...SF_WIDGETS, { KEY: SecuritySuggestWidget.KEY, type: SecuritySuggestWidget }],
+    widgets: [...SF_WIDGETS],
   }),
   provideStartup(),
   ...(environment.providers || []),

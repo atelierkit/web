@@ -11,7 +11,7 @@ import {
   tap,
 } from 'rxjs';
 
-import { DataService, type SecurityOption } from '../data.service';
+import type { SecurityOption, SecuritySuggestFetch } from './security-suggest.types';
 
 /**
  * 联想请求的防抖时延（毫秒）
@@ -22,6 +22,16 @@ export const SECURITY_SUGGEST_DEBOUNCE = new InjectionToken<number>('SECURITY_SU
   providedIn: 'root',
   factory: () => 250,
 });
+
+/**
+ * 联想取数入口
+ *
+ * 注：本目录在 `shared`，不能 import `routes` 的 `DataService`，故由宿主注入实现；
+ * 用到联想输入框的路由必须提供它（本项目提供在 `routes/data/routes.ts`），否则注入时报错
+ */
+export const SECURITY_SUGGEST_FETCH = new InjectionToken<SecuritySuggestFetch>(
+  'SECURITY_SUGGEST_FETCH',
+);
 
 /**
  * 证券联想的取数状态（每个输入框一个实例，见组件的 `providers`）
@@ -35,7 +45,7 @@ export const SECURITY_SUGGEST_DEBOUNCE = new InjectionToken<number>('SECURITY_SU
  */
 @Injectable()
 export class SecuritySuggestStore {
-  private readonly dataSrv = inject(DataService);
+  private readonly fetch = inject(SECURITY_SUGGEST_FETCH);
   private readonly d$ = inject(DestroyRef);
   private readonly input$ = new Subject<string>();
 
@@ -69,7 +79,7 @@ export class SecuritySuggestStore {
         switchMap((kw) =>
           kw.length === 0
             ? of<SecurityOption[]>([])
-            : this.dataSrv.suggest(kw).pipe(catchError(() => of<SecurityOption[]>([]))),
+            : this.fetch(kw).pipe(catchError(() => of<SecurityOption[]>([]))),
         ),
         takeUntilDestroyed(this.d$),
       )

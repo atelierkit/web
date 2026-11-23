@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import type { SecurityOption } from '@shared';
 import { Observable } from 'rxjs';
 
 import type { DataCard, DataQueue, DataState, DataTarget } from './data.format';
@@ -80,17 +81,8 @@ export interface SecurityQuery {
   size?: number;
 }
 
-/** 证券联想的一个候选 */
-export interface SecurityOption {
-  /** 规范代码（`sh.600000`） */
-  code: string;
-  /** 名称 */
-  name: string;
-  /** 类型（落库枚举名） */
-  type: string;
-  /** 交易所（落库枚举名） */
-  market: string;
-}
+/** 证券联想的一个候选，注：类型定义在 `shared/json-schema/security-suggest`，联想框与本服务共用 */
+export type { SecurityOption };
 
 /** 日历日 */
 export interface CalendarDay {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import type { STColumnTag } from '@delon/abc/st';
 import { ControlUIWidget, DelonFormModule, type SFUISchemaItem } from '@delon/form';
 
 import { DataSecuritySuggestComponent } from './security-suggest.component';
@@ -12,15 +13,17 @@ import { DataSecuritySuggestComponent } from './security-suggest.component';
 export interface SFSecuritySuggestWidgetSchema extends SFUISchemaItem {
   /** 占位文案，缺省 `证券代码或名称` */
   placeholder?: string;
+  /** 类型枚举名 → 标签（`STColumnTag` 的形状），缺省原样显示枚举名 */
+  typeTags?: STColumnTag;
 }
 
 /**
  * 证券代码联想小部件
  *
- * 注 1：本小部件**不自带取数逻辑**，直接复用页面上的 `data-security-suggest`
+ * 注 1：本小部件**不自带取数逻辑**，直接复用同目录的 `data-security-suggest`
  * （防抖 / 只认最后一次 / 空输入不查库 / 失败静默 四条行为都在它的 store 里，此处不复制一份）
- * 注 2：放在 `routes/data/browser` 而不是 `shared/json-schema` —— 它依赖 `DataService`，
- * 放进 shared 会让 shared 反向依赖 routes
+ * 注 2：取数入口是 `SECURITY_SUGGEST_FETCH` 令牌，由宿主注入 —— 本目录在 `shared`，
+ * 不能反过来依赖 `routes` 的服务
  * 注 3：字段值永远是**规范代码**（`sh.600000`）。若按名称联想选中过，回填的是候选项的代码而不是展示文本，
  * 否则后端按代码精确查库会查不到、且不报错
  */
@@ -36,6 +39,7 @@ export interface SFSecuritySuggestWidgetSchema extends SFUISchemaItem {
       [showTitle]="schema.title"
     >
       <data-security-suggest
+        [typeTags]="typeTags()"
         [value]="text()"
         [placeholder]="placeholder()"
         [width]="inputWidth()"
@@ -57,6 +61,8 @@ export class SecuritySuggestWidget extends ControlUIWidget<SFSecuritySuggestWidg
 
   /** 占位文案 */
   readonly placeholder = computed(() => this.ui?.placeholder ?? '证券代码或名称');
+  /** 类型标签表，缺省空表（候选里显示枚举名） */
+  readonly typeTags = computed(() => this.ui?.typeTags ?? {});
   /**
    * 输入框宽度
    *

@@ -111,7 +111,13 @@ export class DataSecurityComponent implements OnInit {
   readonly ui: SFUISchema = {
     // 注：不固定标签宽度（本表单没有标签），`mode="search"` 下各控件按自然宽度排列
     '*': { spanLabelFixed: 0 },
-    $keyword: { widget: 'securitySuggest', placeholder: '关键字（代码或名称）', width: 260 },
+    $keyword: {
+      widget: 'securitySuggest',
+      placeholder: '关键字（代码或名称）',
+      width: 260,
+      // 注：候选里的类型中文名由页面给出，小部件（在 shared）不 import 业务标签表
+      typeTags: SECURITY_TYPE_TAGS,
+    },
     $type: { widget: 'select', placeholder: '类型', allowClear: true, width: 140 },
     $market: { widget: 'select', placeholder: '交易所', allowClear: true, width: 140 },
   };

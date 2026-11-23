@@ -9,8 +9,8 @@ import { SecuritySuggestStore } from './security-suggest.store';
  * 联想输入框测试
  *
  * 注 1：直调用例验证三条行为 —— 输入进 store、选中回填**规范代码**、回车不被重复消费
- * 注 2：另有一条真实渲染的用例，只为覆盖模板（`security-suggest.widget.spec.ts` import 了本组件，
- * 模板若零覆盖会把全局覆盖率拖到门槛以下）
+ * 注 2：另有一条真实渲染的用例，只为覆盖模板 —— 本组件被 `security-suggest.widget.spec` 之外的
+ * 代码（K 线页）直接使用，模板零覆盖会白白拉低全局覆盖率
  */
 
 /** store 替身 */

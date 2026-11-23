@@ -1,6 +1,7 @@
 <div class="mb-md d-flex" style="gap: 8px; flex-wrap: wrap">
   <data-security-suggest
     [value]="code()"
+    [typeTags]="typeTags"
     placeholder="证券代码（sh.600000）"
     width="180px"
     (valueChange)="code.set($event)"

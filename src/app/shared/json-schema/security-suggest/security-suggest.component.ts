@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, model, output } from '@angular/core';
+import type { STColumnTag } from '@delon/abc/st';
 import {
   NzAutocompleteModule,
   type NzAutocompleteOptionComponent,
@@ -6,7 +7,6 @@ import {
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 
-import { securityTypeLabel } from './browser.format';
 import { SecuritySuggestStore } from './security-suggest.store';
 
 /**
@@ -18,6 +18,9 @@ import { SecuritySuggestStore } from './security-suggest.store';
  *
  * ⚠️ 回填的永远是**规范代码**（`sh.600000`），不是候选的展示文本：
  * K 线接口按代码精确查库，回填 `sh.600000 浦发银行` 会查不到任何数据、也不报错。
+ *
+ * 注：类型中文名由 `typeTags` 传入而不是在这里 import 业务枚举 —— 本目录在 `shared`，
+ * 反向 import `routes` 的标签表会让 shared 依赖 routes
  */
 @Component({
   selector: 'data-security-suggest',
@@ -37,6 +40,12 @@ import { SecuritySuggestStore } from './security-suggest.store';
 export class DataSecuritySuggestComponent {
   private readonly store = inject(SecuritySuggestStore);
 
+  /**
+   * 类型枚举名 → 标签
+   *
+   * 注：直接吃 `STColumnTag` 的形状，页面不必为联想框另建一份标签表
+   */
+  readonly typeTags = input<STColumnTag>({});
   /** 输入框内容（双向绑定，父组件持有真实值） */
   readonly value = model('');
   /** 占位文案 */
@@ -52,8 +61,16 @@ export class DataSecuritySuggestComponent {
   readonly options = this.store.options;
   /** 取数中 */
   readonly loading = this.store.loading;
-  /** 类型中文名 */
-  readonly typeLabel = securityTypeLabel;
+
+  /**
+   * 候选里的类型文案
+   *
+   * @param type 落库枚举名
+   * @returns 标签文本；`typeTags` 没覆盖到时原样返回枚举名
+   */
+  typeLabel(type: string): string {
+    return this.typeTags()[type]?.text ?? type;
+  }
 
   /** 输入变化 */
   onInput(ev: Event): void {

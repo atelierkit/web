@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import type { STColumn, STPage } from '@delon/abc/st';
-import { SHARED_IMPORTS } from '@shared';
+import { DataSecuritySuggestComponent, SHARED_IMPORTS } from '@shared';
 
 import { changeColorClass, changePercentText } from '../../data.format';
 import { DataService, type BarRow } from '../../data.service';
-import { TRADE_STATUS_TAGS, barCountText, toNumber } from '../browser.format';
-import { DataSecuritySuggestComponent } from '../security-suggest.component';
+import { SECURITY_TYPE_TAGS, TRADE_STATUS_TAGS, barCountText, toNumber } from '../browser.format';
 
 /** K 线单次查询上限（与后端一致） */
 const BAR_ROW_LIMIT = 5000;
@@ -52,6 +51,8 @@ export class DataBarComponent implements OnInit {
   readonly changePercentText = changePercentText;
   /** 根数格式化 */
   readonly barCountText = barCountText;
+  /** 候选里的类型标签，注：标签表属业务侧，联想框在小部件里只接收它 */
+  readonly typeTags = SECURITY_TYPE_TAGS;
 
   /** 列定义 */
   readonly columns: STColumn[] = [
