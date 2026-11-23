@@ -40,6 +40,8 @@ export abstract class KongObjectEditComponent implements OnInit {
   protected readonly action: KongAction = this.data?.action ?? 'add';
   /** 对象ID，注：新建时为空 */
   protected readonly recordId = this.data?.id;
+  /** 父对象ID，注：仅嵌套类型（`targets` → 所属上游）有值 */
+  protected readonly parentId = this.data?.parentId;
 
   /**
    * 表单数据
@@ -71,7 +73,7 @@ export abstract class KongObjectEditComponent implements OnInit {
       this.formData.set({});
       return;
     }
-    this.objectSrv.object(this.kongId, this.type, this.recordId).subscribe({
+    this.objectSrv.object(this.kongId, this.type, this.recordId, this.parentId).subscribe({
       next: (row) => this.formData.set(this.normalize(row)),
       error: (err: unknown) => {
         // 详情取不到时弹窗无法继续编辑，提示后关闭
@@ -128,8 +130,8 @@ export abstract class KongObjectEditComponent implements OnInit {
     /** 提交请求，注：复制态没有 recordId，走新建 */
     const request =
       this.isEdit && this.recordId
-        ? this.objectSrv.update(this.kongId, this.type, this.recordId, body)
-        : this.objectSrv.create(this.kongId, this.type, body);
+        ? this.objectSrv.update(this.kongId, this.type, this.recordId, body, this.parentId)
+        : this.objectSrv.create(this.kongId, this.type, body, this.parentId);
     request.subscribe({
       next: () => {
         this.saving.set(false);

@@ -6,7 +6,7 @@ import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { KongObjectService } from '../object.service';
-import type { KongAction, KongObject } from '../object.types';
+import type { KongAction, KongObject, KongObjectType } from '../object.types';
 import { KongObjectEditComponent } from './object-edit.component';
 
 /**
@@ -46,6 +46,8 @@ class ProbeEditComponent extends KongObjectEditComponent {
  * @param action 弹窗动作
  * @param id 对象ID，注：新建时为空
  * @param detail 详情接口的返回
+ * @param saveError 保存接口的错误
+ * @param parentId 父对象ID，注：仅嵌套类型传
  * @returns 被测弹窗与替身
  */
 function componentOf(
@@ -53,6 +55,8 @@ function componentOf(
   id?: string,
   detail: KongObject | Error = { id: 'r1', name: '路由一', created_at: 1 },
   saveError?: Error,
+  type: KongObjectType = 'routes',
+  parentId?: string,
 ): {
   component: ProbeEditComponent;
   objectSrv: {
@@ -65,14 +69,21 @@ function componentOf(
 } {
   /** 对象服务替身 */
   const objectSrv = {
-    object: vi.fn((_kongId: number, _type: string, _id: string) =>
+    object: vi.fn((_kongId: number, _type: string, _id: string, _parentId?: string) =>
       detail instanceof Error ? throwError(() => detail) : of(detail),
     ),
-    create: vi.fn((_kongId: number, _type: string, _value: Record<string, unknown>) =>
-      saveError ? throwError(() => saveError) : of({}),
+    create: vi.fn(
+      (_kongId: number, _type: string, _value: Record<string, unknown>, _parentId?: string) =>
+        saveError ? throwError(() => saveError) : of({}),
     ),
-    update: vi.fn((_kongId: number, _type: string, _id: string, _value: Record<string, unknown>) =>
-      saveError ? throwError(() => saveError) : of({}),
+    update: vi.fn(
+      (
+        _kongId: number,
+        _type: string,
+        _id: string,
+        _value: Record<string, unknown>,
+        _parentId?: string,
+      ) => (saveError ? throwError(() => saveError) : of({})),
     ),
   };
   /** 消息服务替身 */
@@ -86,7 +97,7 @@ function componentOf(
       { provide: KongObjectService, useValue: objectSrv },
       { provide: NzMessageService, useValue: msgSrv },
       { provide: NzModalRef, useValue: modalRef },
-      { provide: NZ_MODAL_DATA, useValue: { kongId: 3, type: 'routes', action, id } },
+      { provide: NZ_MODAL_DATA, useValue: { kongId: 3, type, action, id, parentId } },
     ],
   });
   /** 被测弹窗 */
@@ -111,7 +122,7 @@ describe('KongObjectEditComponent', () => {
     /** 被测弹窗与替身 */
     const { component, objectSrv } = componentOf('edit', 'r1');
     component.ngOnInit();
-    expect(objectSrv.object).toHaveBeenCalledWith(3, 'routes', 'r1');
+    expect(objectSrv.object).toHaveBeenCalledWith(3, 'routes', 'r1', undefined);
     expect(component.formData()).toMatchObject({ name: '路由一' });
   });
 
@@ -119,7 +130,7 @@ describe('KongObjectEditComponent', () => {
     /** 被测弹窗与替身 */
     const { component, objectSrv } = componentOf('copy', 'r1');
     component.ngOnInit();
-    expect(objectSrv.object).toHaveBeenCalledWith(3, 'routes', 'r1');
+    expect(objectSrv.object).toHaveBeenCalledWith(3, 'routes', 'r1', undefined);
     expect(component.formData()).toMatchObject({ name: '路由一' });
   });
 
@@ -128,15 +139,45 @@ describe('KongObjectEditComponent', () => {
     const copy = componentOf('copy', 'r1');
     copy.component.ngOnInit();
     copy.component.save({ name: '路由副本' });
-    expect(copy.objectSrv.create).toHaveBeenCalledWith(3, 'routes', { name: '路由副本' });
+    expect(copy.objectSrv.create).toHaveBeenCalledWith(
+      3,
+      'routes',
+      { name: '路由副本' },
+      undefined,
+    );
     expect(copy.objectSrv.update).not.toHaveBeenCalled();
 
     /** 编辑态 */
     const edit = componentOf('edit', 'r1');
     edit.component.ngOnInit();
     edit.component.save({ name: '路由改名' });
-    expect(edit.objectSrv.update).toHaveBeenCalledWith(3, 'routes', 'r1', { name: '路由改名' });
+    expect(edit.objectSrv.update).toHaveBeenCalledWith(
+      3,
+      'routes',
+      'r1',
+      { name: '路由改名' },
+      undefined,
+    );
     expect(edit.objectSrv.create).not.toHaveBeenCalled();
+  });
+
+  it('嵌套类型（targets）读详情与提交都带上父对象ID', () => {
+    /** 编辑态，注：目标是挂在上游下的嵌套集合 */
+    const edit = componentOf(
+      'edit',
+      't1',
+      { id: 't1', target: '10.0.0.1:8080' },
+      undefined,
+      'targets',
+      'up-1',
+    );
+    edit.component.ngOnInit();
+    expect(edit.objectSrv.object).toHaveBeenCalledWith(3, 'targets', 't1', 'up-1');
+    edit.component.save({ target: '10.0.0.2:8080', weight: 50 });
+    // 注：探针的 payload 只取 name，这里关心的是父对象ID 有没有透传到第 5 个参数
+    const args = edit.objectSrv.update.mock.calls[0];
+    expect(args.slice(0, 3)).toEqual([3, 'targets', 't1']);
+    expect(args[4]).toBe('up-1');
   });
 
   it('保存成功后关闭弹窗并回传 true（列表据此刷新）', () => {

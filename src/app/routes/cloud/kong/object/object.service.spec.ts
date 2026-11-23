@@ -76,4 +76,34 @@ describe('KongObjectService', () => {
     // 注：后端删除成功返回空正文（Kong 的 204），这里照实模拟
     req.flush(null);
   });
+
+  it('嵌套类型（targets）把父对象ID 一并带上（漏了后端会 400）', () => {
+    // 清单
+    service.objects(3, 'targets', 'up-1').subscribe();
+    const index = http.expectOne('cloud/kong/object/index');
+    expect(index.request.body).toEqual({ kongId: 3, type: 'targets', parentId: 'up-1' });
+    index.flush([{ id: 't1', target: '10.0.0.1:8080' }]);
+
+    // 创建
+    service.create(3, 'targets', { target: '10.0.0.1:8080', weight: 100 }, 'up-1').subscribe();
+    const create = http.expectOne('cloud/kong/object/create');
+    expect(create.request.body).toEqual({
+      kongId: 3,
+      type: 'targets',
+      value: { target: '10.0.0.1:8080', weight: 100 },
+      parentId: 'up-1',
+    });
+    create.flush({ id: 't2' });
+
+    // 删除
+    service.destroy(3, 'targets', 't1', 'up-1').subscribe();
+    const destroy = http.expectOne('cloud/kong/object/destroy');
+    expect(destroy.request.body).toEqual({
+      kongId: 3,
+      type: 'targets',
+      id: 't1',
+      parentId: 'up-1',
+    });
+    destroy.flush(null);
+  });
 });

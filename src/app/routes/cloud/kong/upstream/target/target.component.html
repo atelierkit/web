@@ -1,0 +1,50 @@
+<div class="mb-md d-flex align-items-center" style="gap: 8px">
+  <input
+    nz-input
+    placeholder="目标地址，如 10.0.0.1:8080（省略端口时默认 8000）"
+    [ngModel]="target()"
+    (ngModelChange)="target.set($event)"
+  />
+  <nz-input-number
+    style="width: 120px"
+    [ngModel]="weight()"
+    (ngModelChange)="weight.set($event)"
+    [nzMin]="0"
+    [nzMax]="65535"
+  />
+  <button
+    nz-button
+    nzType="primary"
+    type="button"
+    [nzLoading]="saving()"
+    [disabled]="target().trim() === '' || saving()"
+    (click)="add()"
+  >
+    添加
+  </button>
+</div>
+<nz-table [nzData]="rows()" [nzLoading]="loading()" [nzShowPagination]="false" nzSize="small">
+  <thead>
+    <tr>
+      <th>目标</th>
+      <th nzWidth="100px">权重</th>
+      <th nzWidth="180px">创建时间</th>
+      <th nzWidth="80px">操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track $index) {
+      <tr>
+        <td>{{ row['target'] }}</td>
+        <td>{{ row['weight'] }}</td>
+        <td>{{ timeOf(row) }}</td>
+        <td>
+          <button nz-button nzType="link" nzDanger type="button" (click)="remove(row)">删除</button>
+        </td>
+      </tr>
+    }
+  </tbody>
+</nz-table>
+<div class="text-secondary mt-sm">
+  权重 0 表示暂不参与负载均衡；Kong 的目标是追加式记录，改权重请先删除再添加。
+</div>

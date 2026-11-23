@@ -1,10 +1,11 @@
 /**
  * 站点下可管理的 KONG 对象类型
  *
- * 注：与后端 `KONG_OBJECT_TYPES` 一一对应，后端拿它做白名单校验，这里只用于拼请求与类型约束
+ * 注 1：与后端 `KONG_OBJECT_TYPES` 一一对应，后端拿它做白名单校验，这里只用于拼请求与类型约束
+ * 注 2：`targets` 与其余六种不同 —— 它是挂在某个上游下的嵌套集合，请求必须带 `parentId`
  */
 export type KongObjectType =
-  'routes' | 'services' | 'consumers' | 'certificates' | 'plugins' | 'upstreams';
+  'routes' | 'services' | 'consumers' | 'certificates' | 'plugins' | 'upstreams' | 'targets';
 
 /**
  * KONG 对象
@@ -27,4 +28,6 @@ export interface KongObjectEditData {
   action: KongAction;
   /** 对象ID，注：新建时为空 */
   id?: string;
+  /** 父对象ID，注：仅嵌套类型（`targets`）需要，值为所属上游的 ID */
+  parentId?: string;
 }

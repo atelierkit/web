@@ -1,7 +1,7 @@
 import { Directive, OnInit, inject, signal, type Type } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { apiErrorMessage } from '@core';
-import type { STChange, STColumn } from '@delon/abc/st';
+import type { STChange, STColumn, STColumnButton } from '@delon/abc/st';
 import { formatDateTime } from '@shared';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
@@ -46,6 +46,8 @@ export abstract class KongObjectComponent implements OnInit {
   /** 页面初始化 */
   ngOnInit(): void {
     this.kongId = Number(this.route.parent?.snapshot.params['id']);
+    /** 子类追加的操作按钮，注：上游用它挂「目标」 */
+    const extra = this.extraButtons();
     this.columns = [
       { type: 'checkbox' },
       ...this.businessColumns(),
@@ -62,8 +64,9 @@ export abstract class KongObjectComponent implements OnInit {
       {
         title: '操作',
         fixed: 'right',
-        width: 220,
+        width: 220 + extra.length * 70,
         buttons: [
+          ...extra,
           {
             text: '编辑',
             type: 'link',
@@ -83,6 +86,18 @@ export abstract class KongObjectComponent implements OnInit {
       },
     ];
     this.fresh();
+  }
+
+  /**
+   * 额外操作按钮
+   *
+   * 注：默认三个按钮（编辑 / 复制 / 删除）对所有对象都成立，只有个别类型要挂自己的入口
+   * （目前是上游的「目标」），故留一个钩子而不是把子类逻辑塞进基类
+   *
+   * @returns 追加在默认按钮之前的按钮
+   */
+  protected extraButtons(): STColumnButton[] {
+    return [];
   }
 
   /**
@@ -177,6 +192,27 @@ export abstract class KongObjectComponent implements OnInit {
           this.fresh();
         }
       });
+  }
+
+  /**
+   * 打开自定义内容弹窗
+   *
+   * 注：与 `open()` 的区别是没有「保存后刷新列表」的语义 —— 内容组件自己管取数与提交，
+   * 关闭时外层列表也无需刷新（上游的「目标」用的就是这个）
+   *
+   * @param component 弹窗内容组件
+   * @param data 传给内容组件的 `NZ_MODAL_DATA`
+   * @param title 弹窗标题
+   * @param width 弹窗宽度
+   */
+  protected dialog(component: Type<unknown>, data: unknown, title: string, width = 760): void {
+    this.modalSrv.create({
+      nzContent: component,
+      nzData: data,
+      nzTitle: title,
+      nzFooter: null,
+      nzWidth: width,
+    });
   }
 
   /**
