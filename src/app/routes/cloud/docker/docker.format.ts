@@ -6,6 +6,30 @@
  * （实测全局语句覆盖率会从 92% 掉到 72%），而这里的取值规则恰好最需要被钉住
  */
 
+import type { DockerNetworkDetail } from './object/object.types';
+
+/** 容器行里的网络端点，注：后端 `DockerContainerNetwork` 的子集，只读展示用得到的三项 */
+interface ContainerNetworkOfRow {
+  /** 网络名 */
+  name: string;
+  /** IPv4 地址 */
+  ipv4: string;
+  /** IPv6 地址 */
+  ipv6: string;
+}
+
+/** 已分配的 IP 行，注：网关与容器端点合成一张地址表 */
+export interface DockerNetworkAllocation {
+  /** IP 地址 */
+  ip: string;
+  /** 使用者，注：网关行固定为「默认网关」，容器行给容器名 */
+  holder: string;
+  /** 类型文案 */
+  kind: string;
+  /** MAC 地址，网关行与无端点的容器行为空串 */
+  mac: string;
+}
+
 /**
  * 容器状态 → 文案与标签色
  *
@@ -120,6 +144,181 @@ export function protocolText(protocol: string): string {
  */
 export function verifyText(verify: boolean): string {
   return verify ? '校验' : '不校验';
+}
+
+/**
+ * 字段 → 字符串
+ *
+ * @param value 原始值
+ * @returns 字符串，非字符串 / 空值给空串
+ */
+function textOf(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+/**
+ * 取出容器行里的网络端点
+ *
+ * 注 1：列表行是 `Record<string, unknown>`（后端按资源类型下发不同字段），
+ * 这里做一次收敛，脏数据不抛异常
+ * 注 2：**保持后端给的顺序**（已按网络名升序），名称列与 IP 列才能逐项对齐
+ *
+ * @param value 行里的 `networks` 字段
+ * @returns 端点清单
+ */
+function networksOf(value: unknown): ContainerNetworkOfRow[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value
+    .filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object')
+    .map((item) => ({
+      name: textOf(item['name']),
+      ipv4: textOf(item['ipv4']),
+      ipv6: textOf(item['ipv6']),
+    }));
+}
+
+/**
+ * 容器的网络名 → 展示文本
+ *
+ * @param value 行里的 `networks` 字段
+ * @returns 如 `bridge, main-net`，没有网络时给 `-`
+ */
+export function networkNamesText(value: unknown): string {
+  /** 网络名清单 */
+  const names = networksOf(value)
+    .map((item) => item.name)
+    .filter((name) => name !== '');
+  return names.length === 0 ? '-' : names.join(', ');
+}
+
+/**
+ * 容器的 IP 地址 → 展示文本
+ *
+ * 注：一个容器可以接多个网络，容器自身既有 IPv4 也可能有 IPv6；同一网络的两类地址
+ * 用 ` / ` 连、网络之间用 `, ` 连，顺序与网络名列一致
+ *
+ * @param value 行里的 `networks` 字段
+ * @returns 如 `172.17.0.3, 172.18.0.2 / fd00::2`，没有地址时给 `-`
+ */
+export function networkIpsText(value: unknown): string {
+  /** 各网络的地址文本 */
+  const parts = networksOf(value)
+    .map((item) => [item.ipv4, item.ipv6].filter((ip) => ip !== '').join(' / '))
+    .filter((text) => text !== '');
+  return parts.length === 0 ? '-' : parts.join(', ');
+}
+
+/**
+ * 网络的子网 → 展示文本
+ *
+ * 注：列表接口就带 `IPAM`（实测 1.56），故子网与网关不必等详情即可进列表列；
+ * 一个网络可以有多个子网（`--subnet` 可重复），逐项用 `, ` 连
+ *
+ * @param value 行里的 `subnets` 字段
+ * @returns 如 `172.18.0.0/16 / 172.18.0.1`，没有子网时给 `-`
+ */
+export function subnetsText(value: unknown): string {
+  if (!Array.isArray(value)) {
+    return '-';
+  }
+  /** 各子网的文本 */
+  const parts = value
+    .filter((item): item is Record<string, unknown> => item !== null && typeof item === 'object')
+    .map((item) => {
+      /** 子网 */
+      const subnet = textOf(item['subnet']);
+      /** 网关 */
+      const gateway = textOf(item['gateway']);
+      if (subnet === '') {
+        return '';
+      }
+      return gateway === '' ? subnet : `${subnet} / ${gateway}`;
+    })
+    .filter((text) => text !== '');
+  return parts.length === 0 ? '-' : parts.join(', ');
+}
+
+/**
+ * IPv4 → 可比较的数值
+ *
+ * 注：只用于排序，非 IPv4（IPv6、空串、脏值）一律给 `Infinity`，排在 IPv4 之后
+ *
+ * @param ip 地址
+ * @returns 数值
+ */
+function ipOrderOf(ip: string): number {
+  /** 四段 */
+  const parts = ip.split('.');
+  if (parts.length !== 4) {
+    return Number.POSITIVE_INFINITY;
+  }
+  /** 累积值 */
+  let value = 0;
+  for (const part of parts) {
+    /** 当前段 */
+    const num = Number(part);
+    if (!Number.isInteger(num) || num < 0 || num > 255) {
+      return Number.POSITIVE_INFINITY;
+    }
+    value = value * 256 + num;
+  }
+  return value;
+}
+
+/**
+ * 网络的「已分配 IP」地址表
+ *
+ * 注 1：网关不是容器端点，但确实占着一个地址，故与容器端点合成一张表，否则用户
+ * 在「已分配的 IP」里看不到 `.1` 是谁在用
+ * 注 2：按 IPv4 数值升序（`.10` 排在 `.2` 之后），IPv6 排在最后 —— 直接按字符串排
+ * 会出现 `.10` 在 `.2` 前面的错序
+ * 注 3：地址为空串的端点（停止后地址被回收）不占行，避免表里出现空 IP
+ *
+ * @param detail 网络详情，`null` 表示尚未加载
+ * @returns 地址行
+ */
+export function networkAllocationsOf(
+  detail: DockerNetworkDetail | null,
+): DockerNetworkAllocation[] {
+  if (detail === null) {
+    return [];
+  }
+  /** 收集到的地址行 */
+  const rows: DockerNetworkAllocation[] = [];
+  for (const subnet of detail.subnets) {
+    if (subnet.gateway !== '') {
+      rows.push({
+        ip: subnet.gateway,
+        holder: '默认网关',
+        kind: '网关',
+        mac: '',
+      });
+    }
+  }
+  for (const endpoint of detail.endpoints) {
+    for (const ip of [endpoint.ipv4, endpoint.ipv6]) {
+      if (ip !== '') {
+        rows.push({
+          ip,
+          holder: endpoint.name !== '' ? endpoint.name : endpoint.id.slice(0, 12),
+          kind: '容器',
+          mac: endpoint.mac,
+        });
+      }
+    }
+  }
+  return rows.sort((left, right) => {
+    /** 左侧排序值 */
+    const leftOrder = ipOrderOf(left.ip);
+    /** 右侧排序值 */
+    const rightOrder = ipOrderOf(right.ip);
+    if (leftOrder === rightOrder) {
+      return left.ip.localeCompare(right.ip);
+    }
+    return leftOrder - rightOrder;
+  });
 }
 
 /**

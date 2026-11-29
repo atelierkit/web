@@ -1,0 +1,139 @@
+<div class="mb-md">
+  <button nz-button type="button" (click)="fresh()">刷新</button>
+</div>
+<st [data]="data()" [columns]="columns" [loading]="loading()" (change)="onChange($event)" />
+
+<nz-drawer
+  [nzVisible]="detailOpen()"
+  [nzTitle]="detailTitle()"
+  nzPlacement="right"
+  nzWidth="65%"
+  (nzOnClose)="closeDetail()"
+>
+  <ng-container *nzDrawerContent>
+    @if (detail(); as data) {
+      <nz-card nzTitle="基本信息" nzSize="small" class="mb-md">
+        <nz-row [nzGutter]="[16, 16]">
+          <nz-col [nzSpan]="8">
+            <div class="text-sm">网络ID</div>
+            <div>{{ data.id || '-' }}</div>
+          </nz-col>
+          <nz-col [nzSpan]="8">
+            <div class="text-sm">名称</div>
+            <div>{{ data.name || '-' }}</div>
+          </nz-col>
+          <nz-col [nzSpan]="8">
+            <div class="text-sm">驱动</div>
+            <div>{{ data.driver || '-' }}</div>
+          </nz-col>
+          <nz-col [nzSpan]="8">
+            <div class="text-sm">作用域</div>
+            <div>{{ data.scope || '-' }}</div>
+          </nz-col>
+          <nz-col [nzSpan]="8">
+            <div class="text-sm">IPAM 驱动</div>
+            <div>{{ data.ipamDriver || '-' }}</div>
+          </nz-col>
+          <nz-col [nzSpan]="8">
+            <div class="text-sm">容器数</div>
+            <div>{{ data.containers }}</div>
+          </nz-col>
+          <nz-col [nzSpan]="8">
+            <div class="text-sm">内部网络</div>
+            <div>{{ data.internal ? '是' : '否' }}</div>
+          </nz-col>
+          <nz-col [nzSpan]="8">
+            <div class="text-sm">可手动接入</div>
+            <div>{{ data.attachable ? '是' : '否' }}</div>
+          </nz-col>
+          <nz-col [nzSpan]="8">
+            <div class="text-sm">创建时间</div>
+            <div>{{ createdText(data.created) }}</div>
+          </nz-col>
+        </nz-row>
+      </nz-card>
+
+      <nz-card nzTitle="子网与网关" nzSize="small" class="mb-md">
+        @if (data.subnets.length === 0) {
+          <div class="text-secondary">
+            该网络没有分配子网 —— host / null 驱动不占用地址段，也没有网关。
+          </div>
+        } @else {
+          <nz-table [nzData]="data.subnets" [nzShowPagination]="false" nzSize="small">
+            <thead>
+              <tr>
+                <th>子网</th>
+                <th nzWidth="180px">网关</th>
+                <th nzWidth="200px">可分配范围</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (subnet of data.subnets; track subnet.subnet) {
+                <tr>
+                  <td>{{ subnet.subnet || '-' }}</td>
+                  <td>{{ subnet.gateway || '-' }}</td>
+                  <td>{{ subnet.ipRange || '整段子网' }}</td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        }
+      </nz-card>
+
+      <nz-card nzTitle="已分配的 IP" nzSize="small" class="mb-md">
+        @if (allocations().length === 0) {
+          <div class="text-secondary">暂无已分配的地址 —— 网关未配置，也没有容器接入。</div>
+        } @else {
+          <nz-table [nzData]="allocations()" [nzShowPagination]="false" nzSize="small">
+            <thead>
+              <tr>
+                <th>IP 地址</th>
+                <th nzWidth="100px">类型</th>
+                <th>使用者</th>
+                <th nzWidth="200px">MAC 地址</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of allocations(); track row.ip) {
+                <tr>
+                  <td>{{ row.ip }}</td>
+                  <td>{{ row.kind }}</td>
+                  <td>{{ row.holder }}</td>
+                  <td>{{ row.mac || '-' }}</td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+          <div class="text-secondary mt-sm">
+            地址来自网关与各容器的端点；容器停止后地址会被回收，此时它仍接在该网络上但没有 IP。
+          </div>
+        }
+      </nz-card>
+
+      @if (data.options.length > 0 || data.labels.length > 0) {
+        <nz-card nzTitle="驱动选项与标签" nzSize="small">
+          <nz-row [nzGutter]="[16, 16]">
+            <nz-col [nzSpan]="12">
+              <div class="text-sm mb-sm">驱动选项</div>
+              @for (item of data.options; track item.key) {
+                <div>{{ item.key }} = {{ item.value }}</div>
+              } @empty {
+                <div>-</div>
+              }
+            </nz-col>
+            <nz-col [nzSpan]="12">
+              <div class="text-sm mb-sm">标签</div>
+              @for (item of data.labels; track item.key) {
+                <div>{{ item.key }} = {{ item.value }}</div>
+              } @empty {
+                <div>-</div>
+              }
+            </nz-col>
+          </nz-row>
+        </nz-card>
+      }
+    } @else {
+      <nz-spin nzSimple class="py-lg text-center" />
+    }
+  </ng-container>
+</nz-drawer>

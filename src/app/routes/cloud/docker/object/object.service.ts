@@ -43,12 +43,16 @@ export class DockerObjectService {
   /**
    * 获取资源详情
    *
+   * 注：泛型约束是 `object` 而不是 `DockerObject` —— 详情形状是具名接口，
+   * 而 TS 只给「对象字面量类型」隐式索引签名，`interface` 不满足 `Record<string, unknown>`
+   * （约束写成 `DockerObject` 时，调用方传接口类型会报「Index signature is missing」）
+   *
    * @param dockerId 宿主机ID
    * @param type 资源类型
    * @param id 资源ID
    * @returns 资源详情
    */
-  object<T extends DockerObject = DockerObject>(
+  object<T extends object = DockerObject>(
     dockerId: number,
     type: DockerObjectType,
     id: string,

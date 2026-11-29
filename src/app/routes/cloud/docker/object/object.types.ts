@@ -8,6 +8,73 @@ export type DockerObjectType = 'containers' | 'images' | 'volumes' | 'networks';
 /** 资源动作，注：与后端 `DOCKER_ACTION_NAMES` 一致 */
 export type DockerAction = 'start' | 'stop' | 'restart' | 'remove';
 
+/** 网络的子网配置，注：与后端 `DockerNetworkSubnet` 一一对应 */
+export interface DockerNetworkSubnet {
+  /** 子网，如 `172.18.0.0/16` */
+  subnet: string;
+  /** 网关 */
+  gateway: string;
+  /** 可分配地址范围，未限定时为空串 */
+  ipRange: string;
+}
+
+/** 网络上的容器端点，注：地址已由后端剥掉掩码 */
+export interface DockerNetworkEndpoint {
+  /** 容器ID（完整） */
+  id: string;
+  /** 容器名 */
+  name: string;
+  /** IPv4 地址 */
+  ipv4: string;
+  /** IPv6 地址 */
+  ipv6: string;
+  /** MAC 地址 */
+  mac: string;
+}
+
+/** 键值对，注：网络的驱动选项与标签 */
+export interface DockerKeyValue {
+  /** 键 */
+  key: string;
+  /** 值 */
+  value: string;
+}
+
+/**
+ * 网络详情
+ *
+ * 注：只有 `cloud/docker/object/show` 返回该形状 —— 列表项有 `subnets`（列表接口自带 `IPAM`），
+ * 但**没有** `endpoints`，那项只能从 `/networks/{id}` 取到
+ */
+export interface DockerNetworkDetail {
+  /** 短 ID（12 位） */
+  id: string;
+  /** 名称 */
+  name: string;
+  /** 驱动 */
+  driver: string;
+  /** 作用域 */
+  scope: string;
+  /** 是否内部网络 */
+  internal: boolean;
+  /** 是否允许手动接入 */
+  attachable: boolean;
+  /** 接入的容器数 */
+  containers: number;
+  /** 创建时间（ISO 字符串，纳秒精度） */
+  created: string;
+  /** IPAM 驱动 */
+  ipamDriver: string;
+  /** 子网配置，注：`host` / `null` 驱动下为空数组 */
+  subnets: DockerNetworkSubnet[];
+  /** 接入的容器端点，按 IPv4 升序 */
+  endpoints: DockerNetworkEndpoint[];
+  /** 驱动选项 */
+  options: DockerKeyValue[];
+  /** 标签 */
+  labels: DockerKeyValue[];
+}
+
 /**
  * Docker 资源
  *

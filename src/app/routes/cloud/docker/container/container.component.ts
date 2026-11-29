@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/c
 import type { STColumn, STColumnButton, STColumnTag } from '@delon/abc/st';
 import { SHARED_IMPORTS } from '@shared';
 
-import { STATE_TAG, timeTextOf } from '../docker.format';
+import { STATE_TAG, networkIpsText, networkNamesText, timeTextOf } from '../docker.format';
 import { DockerObjectComponent } from '../object/object.component';
 import type { DockerBatchAction, DockerObject } from '../object/object.types';
 import { DockerLogComponent } from './log/log.component';
@@ -50,6 +50,18 @@ export class DockerContainerComponent extends DockerObjectComponent {
       },
       { title: '状态描述', index: 'status' },
       { title: '端口', index: 'ports' },
+      {
+        title: '所属网络',
+        width: 180,
+        // 注：`networks` 是结构化数组（一个容器可以接多个网络），由取值函数拼成文本；
+        // 两列读的是同一个字段，故不写 `index` —— 重复的 index 会让 ST 的列标识打架
+        format: (item) => networkNamesText(item['networks']),
+      },
+      {
+        title: 'IP 地址',
+        width: 200,
+        format: (item) => networkIpsText(item['networks']),
+      },
       { title: '项目', index: 'project', width: 110 },
       {
         title: '创建时间',
