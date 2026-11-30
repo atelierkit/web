@@ -1,9 +1,24 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { apiErrorMessage } from '@core';
 import { SFSchema, SFUISchema } from '@delon/form';
-import { SHARED_IMPORTS, PASSWORD_MAX, PASSWORD_MIN, PASSWORD_PATTERN } from '@shared';
+import {
+  AvatarUploadService,
+  SHARED_IMPORTS,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  PASSWORD_PATTERN,
+  UserAvatar,
+} from '@shared';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NZ_MODAL_DATA, NzModalRef } from 'ng-zorro-antd/modal';
+import { NzUploadFile, NzUploadModule } from 'ng-zorro-antd/upload';
 import { catchError, map, of } from 'rxjs';
 
 import { AuthRole, AuthService, UserCreatePayload, UserUpdatePayload } from '../../auth.service';
@@ -35,10 +50,11 @@ interface RoleOption {
   selector: 'auth-user-edit',
   templateUrl: './edit.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [...SHARED_IMPORTS],
+  imports: [...SHARED_IMPORTS, UserAvatar, NzUploadModule],
 })
 export class AuthUserEditComponent implements OnInit {
   private readonly authSrv = inject(AuthService);
+  private readonly avatarSrv = inject(AvatarUploadService);
   private readonly modalRef = inject(NzModalRef);
   private readonly msgSrv = inject(NzMessageService);
   /** 弹窗入参 */
@@ -52,6 +68,14 @@ export class AuthUserEditComponent implements OnInit {
   readonly formData = signal<Record<string, unknown> | null>(
     this.editable ? null : { status: true, roles: [] },
   );
+  /** 当前头像地址，注：空串表示未设置，模板回退名字首字符 */
+  readonly avatar = signal('');
+  /** 头像回退文本用的昵称 */
+  readonly displayName = computed(() => String(this.formData()?.['name'] ?? ''));
+  /** 头像回退文本用的用户名 */
+  readonly displayUsername = computed(() => String(this.formData()?.['username'] ?? ''));
+  /** 头像上传在途 */
+  readonly uploading = signal(false);
 
   /** 表单 schema */
   readonly schema: SFSchema = {
@@ -75,7 +99,8 @@ export class AuthUserEditComponent implements OnInit {
         ui: { type: 'password', hidden: this.editable },
       },
       name: { type: 'string', title: '昵称', maxLength: 30 },
-      avatar: { type: 'string', title: '头像' },
+      // 注：头像不在表单里 —— 它是二进制上传，不是可编辑的文本字段；
+      // 由弹窗顶部的头像区单独上传（走 `POST user/avatar/:id`），保存时也不提交 avatar
       email: { type: 'string', title: '邮箱', format: 'email' },
       roles: {
         // 注：多选字符串数组。不能写 type:'array'——SF 会套用 ArrayProperty（数组对象模型），
@@ -110,7 +135,6 @@ export class AuthUserEditComponent implements OnInit {
     },
     $password: { placeholder: '初始密码（8-64 位，含字母和数字）' },
     $name: { placeholder: '缺省取用户名' },
-    $avatar: { placeholder: '留空则显示名字首字符；也可粘贴图片地址' },
     $email: { placeholder: '可选资料，用于找回密码' },
     $roles: {
       widget: 'select',
@@ -136,10 +160,10 @@ export class AuthUserEditComponent implements OnInit {
     }
     this.authSrv.user(this.recordId).subscribe({
       next: (user) => {
+        this.avatar.set(user.avatar ?? '');
         this.formData.set({
           username: user.username,
           name: user.name,
-          avatar: user.avatar,
           email: user.email ?? '',
           roles: user.roles ?? [],
           status: user.status,
@@ -157,6 +181,45 @@ export class AuthUserEditComponent implements OnInit {
   }
 
   /**
+   * 选中头像文件后的处理
+   *
+   * 注：返回 false 阻止 `nz-upload` 自己发请求 —— 请求要带统一拦截器里的令牌与错误处理
+   *
+   * @param file 用户选中的文件
+   * @returns 恒为 false
+   */
+  protected readonly beforeUpload = (file: NzUploadFile): boolean => {
+    // nz-upload 不做包装，运行时拿到的就是 File（只是多挂了一个 uid），这里做一次类型收窄
+    void this.upload(file as unknown as File);
+    return false;
+  };
+
+  /**
+   * 为当前编辑的用户上传头像
+   *
+   * 注 1：走管理员接口 `POST user/avatar/:id`，落库的是目标用户而不是当前登录的管理员
+   * 注 2：新建态没有用户ID，不显示上传入口（创建后再进编辑上传）
+   *
+   * @param file 用户选中的原图
+   */
+  private async upload(file: File): Promise<void> {
+    if (!this.recordId || this.uploading()) {
+      return;
+    }
+    this.uploading.set(true);
+    try {
+      /** 新的头像地址 */
+      const avatar = await this.avatarSrv.upload(file, this.recordId);
+      this.avatar.set(avatar);
+      this.msgSrv.success('头像已更新');
+    } catch (err) {
+      this.msgSrv.error(apiErrorMessage(err, '头像上传失败，请稍后重试！'));
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  /**
    * 保存用户信息（新建或更新）
    *
    * @param value SF 表单提交值
@@ -165,10 +228,9 @@ export class AuthUserEditComponent implements OnInit {
     /** 电子邮箱，注：空串表示清空（后端转 NULL，避免撞唯一索引） */
     const email = String(value['email'] ?? '').trim();
     if (this.recordId) {
-      /** 更新信息，注：不含用户名与密码，改密走用户自己的设置页或邮箱重置 */
+      /** 更新信息，注：不含用户名、密码与头像 —— 改密走用户自己的设置页或邮箱重置，头像走上传接口 */
       const payload: UserUpdatePayload = {
         name: String(value['name'] ?? '').trim(),
-        avatar: String(value['avatar'] ?? '').trim(),
         email,
         status: value['status'] as boolean,
         roles: (value['roles'] as string[] | undefined) ?? [],
@@ -180,14 +242,13 @@ export class AuthUserEditComponent implements OnInit {
       });
       return;
     }
-    /** 创建信息，注：用户名提交前转小写，密码明文交由服务端校验与哈希 */
+    /** 创建信息，注：用户名提交前转小写，密码明文交由服务端校验与哈希；头像创建后单独上传 */
     const payload: UserCreatePayload = {
       username: String(value['username'] ?? '')
         .trim()
         .toLowerCase(),
       password: String(value['password'] ?? ''),
       name: String(value['name'] ?? '').trim(),
-      avatar: String(value['avatar'] ?? '').trim(),
       email,
       status: value['status'] as boolean,
       roles: (value['roles'] as string[] | undefined) ?? [],

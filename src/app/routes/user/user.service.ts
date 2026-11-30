@@ -98,23 +98,6 @@ export class UserService {
   }
 
   /**
-   * 上传头像
-   *
-   * 注 1：前端已裁成 256×256，后端按文件头校验格式（不信 mimetype）并返回新的头像地址
-   * 注 2：字段名固定为 `file`，与后端 `FileInterceptor('file')` 对齐；
-   *      不手动设 Content-Type —— 由浏览器补 multipart boundary，手写会把 boundary 写没
-   *
-   * @param file 裁剪后的图片数据
-   * @returns 新的头像地址
-   */
-  uploadAvatar(file: Blob): Observable<{ avatar: string }> {
-    /** 上传表单 */
-    const body = new FormData();
-    body.append('file', file, 'avatar.webp');
-    return this.http.post<{ avatar: string }>('user/avatar', body);
-  }
-
-  /**
    * 申请更换绑定邮箱
    *
    * 注 1：验证码发到**新邮箱**，本接口只证明这个地址能收信，不会改绑

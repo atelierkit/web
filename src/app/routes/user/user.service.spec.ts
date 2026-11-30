@@ -96,22 +96,6 @@ describe('UserService', () => {
     req.flush(1);
   });
 
-  it('上传头像走 POST user/avatar，字段名固定 file 且不手写 Content-Type', () => {
-    /** 裁剪后的图片数据 */
-    const blob = new Blob(['fake-webp'], { type: 'image/webp' });
-    service.uploadAvatar(blob).subscribe();
-    const req = http.expectOne('user/avatar');
-    expect(req.request.method).toBe('POST');
-    /** 提交体 */
-    const body = req.request.body as FormData;
-    expect(body instanceof FormData).toBe(true);
-    // 注：后端是 FileInterceptor('file')，字段名不一致会直接 400
-    expect(body.has('file')).toBe(true);
-    // 注：Content-Type 必须由浏览器补上 multipart boundary，手写会把 boundary 写没
-    expect(req.request.headers.has('Content-Type')).toBe(false);
-    req.flush({ avatar: '/static/avatar/a.webp' });
-  });
-
   it('syncProfile 合并写回本地资料，头像与昵称互不覆盖', () => {
     // 注：页头/侧栏读的就是 SettingsService.user，这里写不进去，界面就不会当场刷新
     service.syncProfile({ avatar: '/static/avatar/b.webp' });

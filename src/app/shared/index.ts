@@ -1,6 +1,10 @@
 // Components
 export * from './avatar/user-avatar';
 
+// Avatar
+export * from './avatar/avatar-crop';
+export * from './avatar/avatar-upload.service';
+
 // Utils
 export * from './utils/avatar';
 export * from './utils/token';

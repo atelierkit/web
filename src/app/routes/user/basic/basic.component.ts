@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { apiErrorMessage } from '@core';
 import { SFSchema, SFUISchema } from '@delon/form';
-import { SHARED_IMPORTS, UserAvatar } from '@shared';
+import { AvatarUploadService, SHARED_IMPORTS, UserAvatar } from '@shared';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzUploadFile, NzUploadModule } from 'ng-zorro-antd/upload';
-import { finalize, firstValueFrom } from 'rxjs';
+import { finalize } from 'rxjs';
 
-import { AVATAR_SIDE, cropRectOf, userStatusLabel } from '../user.format';
+import { userStatusLabel } from '../user.format';
 import { ProfileUser, UserService } from '../user.service';
 
 /**
@@ -29,6 +29,7 @@ import { ProfileUser, UserService } from '../user.service';
 export class UserBasicComponent implements OnInit {
   private readonly userSrv = inject(UserService);
   private readonly msgSrv = inject(NzMessageService);
+  private readonly avatarSrv = inject(AvatarUploadService);
 
   /** 表单数据，注：为 null 表示资料尚未就绪，模板据此显示加载态 */
   readonly formData = signal<Record<string, unknown> | null>(null);
@@ -147,78 +148,28 @@ export class UserBasicComponent implements OnInit {
   /**
    * 上传头像
    *
+   * 注：裁剪、压缩与接口调用都在共享的 `AvatarUploadService` 里，
+   * 管理端「用户管理 → 编辑」用的是同一份实现（区别只是带目标用户ID）
+   *
    * @param file 用户选中的原图
    */
   private async upload(file: File): Promise<void> {
     if (this.uploading()) {
       return;
     }
-    // 只做第一道筛：真正的格式判定在后端按文件头做，前端这道只为给出更快的提示
-    if (!/^image\/(?:png|jpeg|webp)$/i.test(file.type)) {
-      this.msgSrv.warning('仅支持 PNG、JPEG、WebP 格式的图片！');
-      return;
-    }
     this.uploading.set(true);
     try {
-      /** 压缩后的图片 */
-      const blob = await this.cropToBlob(file);
-      /** 上传结果 */
-      const result = await firstValueFrom(this.userSrv.uploadAvatar(blob));
-      this.avatar.set(result.avatar);
+      /** 新的头像地址 */
+      const avatar = await this.avatarSrv.upload(file);
+      this.avatar.set(avatar);
       // 页头与侧栏都读 SettingsService，上传后立即写回，不必刷新整页；
       // 后端按 UUID 命名，新旧地址必然不同，图片不会被浏览器缓存成旧图
-      this.userSrv.syncProfile({ avatar: result.avatar });
+      this.userSrv.syncProfile({ avatar });
       this.msgSrv.success('头像已更新');
     } catch (err) {
       this.msgSrv.error(apiErrorMessage(err, '头像上传失败，请稍后重试！'));
     } finally {
       this.uploading.set(false);
-    }
-  }
-
-  /**
-   * 居中裁剪并压缩为 WebP
-   *
-   * 注：用 `createImageBitmap` + `imageOrientation: 'from-image'` 修手机竖拍横躺；
-   * 个别浏览器不认这个选项，降级时仍能裁剪，只是方向可能依赖 EXIF
-   *
-   * @param file 原图
-   * @returns 256×256 的图片数据
-   */
-  private async cropToBlob(file: File): Promise<Blob> {
-    /** 解码后的位图 */
-    let bitmap: ImageBitmap;
-    try {
-      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    } catch {
-      bitmap = await createImageBitmap(file);
-    }
-    try {
-      /** 裁剪区域 */
-      const { sx, sy, size } = cropRectOf(bitmap.width, bitmap.height);
-      if (!size) {
-        throw new Error('图片尺寸不合法');
-      }
-      /** 画布 */
-      const canvas = document.createElement('canvas');
-      canvas.width = AVATAR_SIDE;
-      canvas.height = AVATAR_SIDE;
-      /** 2D 上下文 */
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        throw new Error('当前浏览器不支持图片处理');
-      }
-      ctx.drawImage(bitmap, sx, sy, size, size, 0, 0, AVATAR_SIDE, AVATAR_SIDE);
-      /** 压缩后的图片，注：浏览器不支持 WebP 时会回退 PNG，后端两种都收 */
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/webp', 0.85),
-      );
-      if (!blob) {
-        throw new Error('图片压缩失败');
-      }
-      return blob;
-    } finally {
-      bitmap.close();
     }
   }
 
