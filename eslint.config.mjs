@@ -158,6 +158,74 @@ export default defineConfig(
       ],
     },
   },
+  // 分层边界：应用只能用别名引用库，库不能反向引用应用（见 docs/phase-a-multi-app.md §2）
+  {
+    files: ['projects/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              // `@shared` / `@core` 走别名；深链 `libs/*/src/**` 会绕过库的 public-api
+              group: ['libs/*', 'libs/**', '**/libs/**'],
+              message: '引用库请用 @shared / @core 别名，不要深链 libs/ 下的源码。',
+            },
+            {
+              group: ['projects/**', '**/projects/*/**'],
+              message: '应用之间不得互相引用；公共能力请下沉到 libs/。',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['libs/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@env', '@env/*', '**/environments/environment*'],
+              message: '库不得依赖应用的环境文件（@env 只属于 projects/*）；需要的配置用 InjectionToken 注入。',
+            },
+            {
+              group: ['projects/**', '**/projects/**'],
+              message: '库不得引用应用，依赖方向是 libs ← projects。',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // 依赖方向只允许 shared ← core：core 可以 `@shared`，shared 不能 `@core`
+    // 注：flat config 里同一规则后写覆盖先写，所以这里要把 libs/** 的两条一起重复一遍
+    files: ['libs/shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@env', '@env/*', '**/environments/environment*'],
+              message: '库不得依赖应用的环境文件（@env 只属于 projects/*）；需要的配置用 InjectionToken 注入。',
+            },
+            {
+              group: ['projects/**', '**/projects/**'],
+              message: '库不得引用应用，依赖方向是 libs ← projects。',
+            },
+            {
+              group: ['@core', '**/libs/core/**'],
+              message: 'libs/shared 不得依赖 libs/core（方向是 shared ← core）。',
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ['**/*.html'],
     plugins: {
