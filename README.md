@@ -59,7 +59,7 @@
 
 ```bash
 yarn install --frozen-lockfile
-yarn build          # 产物：dist/web/browser
+yarn build          # 产物：dist/admin/browser（`ng b admin`）
 ```
 
 - Node **24**（仓库 `.nvmrc` 为 `24.20.0`；Angular CLI 要求 ≥ 22.22.3）、yarn **1.22**。
@@ -68,7 +68,7 @@ yarn build          # 产物：dist/web/browser
 
 #### 1.2 nginx 站点
 
-把 `dist/web/browser` 整个目录拷到服务器（例如 `/var/www/atelierkit/web`），然后：
+把 `dist/admin/browser` 整个目录拷到服务器（例如 `/var/www/atelierkit/web`），然后：
 
 ```nginx
 # 放在 http {} 块里（与 server 同级）：只在真正升级时才发 Connection: upgrade
@@ -140,7 +140,7 @@ server {
 #### 1.3 后端地址（运行时配置，无需重新构建）
 
 ```jsonc
-// dist/web/browser/assets/config.json（源文件在 src/assets/config.json）
+// dist/admin/browser/assets/config.json（源文件在 projects/admin/src/assets/config.json）
 {
   "baseUrl": "//localhost:80/"
 }
@@ -183,15 +183,16 @@ curl -si 'http://127.0.0.1/socket.io/?EIO=4&transport=polling' | head -3
 
 ### 2. 单容器部署
 
-镜像只负责托管静态文件（`nginx:alpine` + `dist/web/browser`），**构建在镜像外完成**。
+镜像只负责托管静态文件（`nginx:alpine` + `dist/admin/browser`），**构建在镜像外完成**。
 
 ```bash
 yarn build                                         # 产物必须在 docker build 之前存在
 docker build -t atelierkit/web .
 # 或直接用 CI 产出的镜像 ghcr.io/atelierkit/web:latest
 
-# 运行时配置：把 src/assets/config.json 复制到仓库根再按环境改（别直接挂 dist/ 里那份，yarn build 会覆盖它）
-cp src/assets/config.json config.json
+# 运行时配置：把 projects/admin/src/assets/config.json 复制到仓库根再按环境改
+# （别直接挂 dist/ 里那份，yarn build 会覆盖它）
+cp projects/admin/src/assets/config.json config.json
 
 docker run -d --name atelierkit-web --restart always \
   -p 8080:80 \
@@ -305,7 +306,7 @@ name: atelierkit-web
 services:
   web:
     image: ghcr.io/atelierkit/web:latest
-    # 本地构建时改用下面一行（需先 yarn build，产物在 dist/web/browser）
+    # 本地构建时改用下面一行（需先 yarn build，产物在 dist/admin/browser）
     # build: { context: . }
     restart: unless-stopped
     ports:
@@ -334,7 +335,7 @@ docker compose down            # 只有静态文件与一个只读挂载，加�
 两个容易出问题的点：
 
 1. **`config.json` 的相对路径是相对 compose 文件**，不是相对当前目录。`./config.json` 即仓库根的 `config.json`
-   （`src/assets/config.json` 的副本，部署时按环境改 `baseUrl`；**不要**直接挂 `dist/` 里的那份，`yarn build` 会覆盖它）。
+   （`projects/admin/src/assets/config.json` 的副本，部署时按环境改 `baseUrl`；**不要**直接挂 `dist/` 里的那份，`yarn build` 会覆盖它）。
 2. **完整栈建议把 `web` 并入 `atelierkit/api` 的 compose**（同一 `name:` 下加一个 `web` 服务，`baseUrl` 填 `/api/`，
    并在网关或 `web` 容器前加 `/api/` 反代），否则前后端在两个 compose 项目里，网络与服务名不互通。
 
@@ -558,19 +559,25 @@ spec:
 
 ## 测试与提交门禁
 
+仓库是 Angular 多项目结构：应用在 `projects/admin`，公共库在 `libs/`（`libs/shared` ← `libs/core` ← 应用），
+所以测试与构建都**必须带 project 名**——不带的话只会跑其中一个（或不跑），形成「门禁绿但一半用例没跑」的假绿。
+
 ```bash
 # 单元测试（浏览器模式，Chromium 由 Playwright 驱动）
-yarn test
+yarn test               # = ng test admin
+yarn test:libs          # = ng test libs
 
-# 覆盖率
+# 覆盖率（两组都会跑并各自校验门槛）
 yarn test-coverage
 ```
 
 仓库用 [husky](https://typicode.github.io/husky/) 挂了 `pre-commit` 钩子，**测试不通过就提交不了**，顺序为：
 
-1. `tsc -p tsconfig.app.json --noEmit`（类型检查）
-2. `lint-staged`（对暂存文件跑 eslint / stylelint）
-3. `ng test --watch=false`（单元测试）
+1. `tsc -p projects/admin/tsconfig.app.json --noEmit`（类型检查，库源码作为依赖一并检查）
+2. `node scripts/check-icons.mjs`（图标注册检查）
+3. `lint-staged --max-arg-length 3000`（对暂存文件跑 eslint / stylelint；限长是因为 Windows 命令行上限约 8k）
+4. `ng test admin --watch=false`
+5. `ng test libs --watch=false`
 
 - 钩子由 `yarn install` 自动装好（`prepare: husky`，定义在 `.husky/pre-commit`），新克隆的仓库无需额外操作。
 - 单元测试跑在真实 Chromium 里：新机器若报找不到浏览器，先执行一次 `npx playwright install chromium`。
@@ -578,24 +585,37 @@ yarn test-coverage
 
 ### 覆盖率
 
-`yarn test-coverage`（= `ng test -c coverage --coverage --watch=false`）会跑覆盖率并校验 `vitest.config.ts` 里的
-`coverage.thresholds`（当前 92/90/78/88：行/语句/分支/函数），不达标直接失败（CI 跑的就是这条）。
+覆盖率按 target 分成两套（`vitest.admin.config.ts` / `vitest.libs.config.ts`），各自校验自己的
+`coverage.thresholds`，不达标直接失败（CI 跑的就是这两条）：
 
-当前承诺的是 **core 层**：`passport.service`、`refresh-token`、`helper`、`setup.guard`、`start-page.guard` 为 100%，
-`startup.service` 约 95%、`default.interceptor` 约 82%，整体约 **93% 行 / 89% 函数 / 89% 分支**（实测口径：被 49 个 spec 加载的 60 个源文件）。
-访问控制部分的 `auth.service`（含接口路径 / 方法 / 提交体）与 `utils/token` 为 100%。
-页面组件尚未补 TestBed 用例，`@angular/build:unit-test` 只统计被用例加载过的文件，所以它们在报告里不出现
-（注：在该配置里写 `coverage.include` 会与 builder 冲突、覆盖率被算成 0%，不要加）。
+| target | 门槛（语句/行、分支、函数） | 实测 |
+| --- | --- | --- |
+| `admin`（排除 `libs/**`） | 93 / 89 / 87 | 95.3% / 92.2% / 89.6% |
+| `libs` | 84 / 80 / 84 | 88.3% / 84.5% / 88.0% |
+
+**为什么 admin 要排除 `libs/**`**：`@angular/build:unit-test` 按「被测试加载过的文件」算分母，
+应用会加载库代码但只有库自己的 spec 覆盖它们，混在一起算会让应用的门槛失去意义（实测被拖到 78%）。
+
+页面组件尚未补 TestBed 用例，只统计被用例加载过的文件，所以它们在报告里不出现
+（注：在配置里写 `coverage.include` 会与 builder 冲突、覆盖率被算成 0%，不要加；
+要缩小口径请用 builder 的 `coverageExclude`）。
 
 ## 目录结构
 
 ```
-src/app/
-├── core/     # 核心服务与拦截器
+projects/admin/src/app/
+├── core/     # 应用级：startup（启动流程 + 菜单常量）
 ├── layout/   # 布局
-├── routes/   # 各功能路由页（auth = 用户 / 角色 / 令牌；cloud = 密钥 / KONG；tencent = 腾讯云；admin = 配置 / 日志）
-└── shared/   # 共享组件与模块、工具函数（utils/token 为令牌档位）
+└── routes/   # 各功能路由页（auth = 用户 / 角色 / 令牌；cloud = 密钥 / KONG；tencent = 腾讯云；admin = 配置 / 日志）
+
+libs/
+├── shared/   # 零应用依赖的 UI 与工具（头像、ST/SF cell widget、utils/*）
+└── core/     # 平台层：网络拦截器、鉴权、站点信息、路由守卫（只依赖 libs/shared）
 ```
+
+依赖方向只有一条：`libs/shared` ← `libs/core` ← `projects/admin`，由 `eslint.config.mjs` 的
+`no-restricted-imports` 挡住反向引用（库不得引用 `@env` 与 `projects/*`，shared 不得引用 `@core`）。
+别名：`@shared` → `libs/shared/src/public-api.ts`，`@core` → `libs/core/src/public-api.ts`。
 
 ## License
 

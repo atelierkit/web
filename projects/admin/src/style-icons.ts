@@ -2,7 +2,7 @@
 // 注：这些图标只在 TS 里以字符串形式出现（菜单配置、`nzIcon`、表格按钮），
 // 自动生成脚本扫不到，必须手工注册，否则侧边栏会渲染成空白、按钮图标抛错。
 // 菜单里的每个 `icon.value` 都要在这里（或 style-icons-auto 里）有对应项，
-// 该对应关系由 `src/app/core/startup/menu.constant.spec.ts` 自动校验；
+// 该对应关系由 `projects/admin/src/app/core/startup/menu.constant.spec.ts` 自动校验；
 // 布局折叠按钮也是拼名引用，由 `src/style-icons.spec.ts` 校验；
 // 模板 / 行内模板里的图标由 `ng g ng-alain:plugin icon` 写进 `style-icons-auto.ts`，
 // **但下面「生成器白名单」那一段是例外**（见该段注释）。

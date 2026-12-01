@@ -103,6 +103,9 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
+          # 镜像只装一个应用；当前仓库只构建 admin（学生端将来自成镜像/流水线）
+          build-args: |
+            APP=admin
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

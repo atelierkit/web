@@ -14,14 +14,34 @@
 // 单元测试跑在浏览器里（@angular/build:unit-test + Playwright），拿不到文件系统，
 // 所以这条校验只能放在 Node 脚本里，由 pre-commit 与 CI 调用。
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** 项目根目录（本脚本在 scripts/ 下） */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** 源码根目录（多应用化后源码在 projects/<app>/src，图标登记表也在其中） */
-const SRC = join(ROOT, 'projects', 'admin', 'src');
+
+/**
+ * 待扫描的源码根目录
+ *
+ * 多应用化后源码分两处：应用在 `projects/<app>/src`，库在 `libs/<name>/src`。
+ * 库里的 widget / 头像组件同样会引用图标，漏扫等于「库里的图标没登记也不报错」，
+ * 故这里按目录枚举，新加应用或库无需改脚本。
+ *
+ * @returns {string[]} 存在的源码根目录绝对路径
+ */
+function sourceRoots() {
+  return ['projects', 'libs']
+    .flatMap((kind) =>
+      readdirSync(join(ROOT, kind), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => join(ROOT, kind, entry.name, 'src')),
+    )
+    .filter((dir) => existsSync(dir));
+}
+
+/** 待扫描的源码根目录 */
+const SRC_ROOTS = sourceRoots();
 
 /**
  * `nzType` 里出现的**非图标**取值
@@ -142,19 +162,22 @@ function iconRefsOf(content) {
   return refs;
 }
 
-/** 已注册的图标名 */
+/** 已注册的图标名（登记表只存在于应用侧，这里按实际存在的文件收集） */
 const registered = new Set(
-  ['style-icons.ts', 'style-icons-auto.ts'].flatMap((file) =>
-    registeredIconsOf(readFileSync(join(SRC, file), 'utf8')),
+  SRC_ROOTS.flatMap((dir) =>
+    ['style-icons.ts', 'style-icons-auto.ts']
+      .map((file) => join(dir, file))
+      .filter((file) => existsSync(file))
+      .flatMap((file) => registeredIconsOf(readFileSync(file, 'utf8'))),
   ),
 );
 
-/** 漏注册的引用，形如 `src/app/.../ssl.component.ts:130 cloud-upload` */
+/** 漏注册的引用，形如 `projects/admin/src/app/.../ssl.component.ts:130 cloud-upload` */
 const missing = [];
 /** 引用到的图标个数（去重后） */
 const referenced = new Set();
 /** 被扫描的文件数 */
-const files = sourceFilesOf(SRC);
+const files = SRC_ROOTS.flatMap((dir) => sourceFilesOf(dir));
 
 for (const file of files) {
   for (const [name, line] of iconRefsOf(readFileSync(file, 'utf8'))) {
@@ -170,8 +193,8 @@ if (missing.length > 0) {
   for (const item of missing) {
     console.error(`  ${item}`);
   }
-  console.error('\n修法：模板 / 行内模板里的加到 projects/admin/src/style-icons-auto.ts（或跑 yarn icon 重新生成）；');
-  console.error('      TS 字符串、生成器白名单、组件内部的加到 projects/admin/src/style-icons.ts。');
+  console.error('\n修法：模板 / 行内模板里的加到应用的 style-icons-auto.ts（或跑 yarn icon 重新生成）；');
+  console.error('      TS 字符串、生成器白名单、组件内部的加到应用的 style-icons.ts。');
   process.exit(1);
 }
 
