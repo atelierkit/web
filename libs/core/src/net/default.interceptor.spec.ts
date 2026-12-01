@@ -8,13 +8,14 @@ import {
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { ALLOW_ANONYMOUS, DA_SERVICE_TOKEN } from '@delon/auth';
+import { ALLOW_ANONYMOUS, DA_SERVICE_TOKEN, type ITokenModel } from '@delon/auth';
 import { SettingsService } from '@delon/theme';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzNotificationService } from 'ng-zorro-antd/notification';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultInterceptor } from './default.interceptor';
+import { REFRESH_TOKEN_OPTIONS } from './refresh-token-options';
 
 /** 运行时配置的后端地址 */
 const BASE = '//localhost:3000/';
@@ -178,5 +179,70 @@ describe('defaultInterceptor', () => {
       .flush(new HttpResponse({ status: 418, body: { a: 1 } }));
 
     expect((result as HttpResponse<unknown>).status).toBe(418);
+  });
+});
+
+describe('defaultInterceptor 的续期策略', () => {
+  let http: HttpClient;
+  let controller: HttpTestingController;
+  let tokenSrv: {
+    get: ReturnType<typeof vi.fn>;
+    set: ReturnType<typeof vi.fn>;
+    clear: ReturnType<typeof vi.fn>;
+    login_url: string;
+  };
+
+  beforeEach(() => {
+    /** 当前令牌，注：替身要真的存取，否则重放的请求仍带旧令牌，测不出重新附加是否生效 */
+    let stored: ITokenModel | undefined = { token: '1:stale' };
+    tokenSrv = {
+      get: vi.fn(() => stored),
+      set: vi.fn((v: ITokenModel) => (stored = v)),
+      clear: vi.fn(),
+      login_url: '/passport/login',
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([defaultInterceptor])),
+        provideHttpClientTesting(),
+        {
+          provide: SettingsService,
+          useValue: { getData: (key: string) => (key === 'baseUrl' ? BASE : undefined) },
+        },
+        { provide: DA_SERVICE_TOKEN, useValue: tokenSrv },
+        { provide: NzMessageService, useValue: { error: vi.fn() } },
+        { provide: Router, useValue: { navigateByUrl: vi.fn(async () => true) } },
+        { provide: NzNotificationService, useValue: { error: vi.fn() } },
+        // 应用侧注入的续期策略：由默认拦截器自己续期（`auth-refresh` 才交给 @delon/auth）
+        { provide: REFRESH_TOKEN_OPTIONS, useValue: { enabled: true, type: 're-request' } },
+      ],
+    });
+    http = TestBed.inject(HttpClient);
+    controller = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    controller.verify();
+    vi.restoreAllMocks();
+  });
+
+  it('re-request 策略下 401 先换发令牌，再带新令牌重放原请求', () => {
+    let result: unknown;
+    http.get('user/startup').subscribe((res) => (result = res));
+    controller
+      .expectOne(`${BASE}user/startup`)
+      .flush({ statusCode: 401, message: '令牌过期' }, { status: 401, statusText: 'Unauthorized' });
+
+    // 拦截器不是直接踢回登录页，而是先调续期接口
+    expect(tokenSrv.clear).not.toHaveBeenCalled();
+    controller.expectOne(`${BASE}user/refresh`).flush({ id: 1, code: 'fresh', expired: 0 });
+
+    // 原请求被重放，并已重新附加新令牌
+    const replay = controller.expectOne(`${BASE}user/startup`);
+    expect(replay.request.headers.get('token')).toBe('1:fresh');
+    replay.flush({ ok: true });
+
+    expect(result).toEqual({ ok: true });
   });
 });

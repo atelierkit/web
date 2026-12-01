@@ -15,7 +15,7 @@ import {
   withHashLocation,
   RouterFeatures,
 } from '@angular/router';
-import { defaultInterceptor, provideBindAuthRefresh } from '@core';
+import { REFRESH_TOKEN_OPTIONS, defaultInterceptor, provideBindAuthRefresh } from '@core';
 import { provideCellWidgets } from '@delon/abc/cell';
 import { provideSTWidgets } from '@delon/abc/st';
 import { authSimpleInterceptor, provideAuth } from '@delon/auth';
@@ -72,6 +72,14 @@ const providers: Array<Provider | EnvironmentProviders> = [
       defaultInterceptor,
     ]),
   ),
+  // 拦截器的续期策略由应用侧注入（`libs/core` 不读 `@env`）
+  {
+    provide: REFRESH_TOKEN_OPTIONS,
+    useValue: {
+      enabled: environment.api.refreshTokenEnabled,
+      type: environment.api.refreshTokenType,
+    },
+  },
   provideRouter(routes, ...routerFeatures),
   provideAlain({ config: alainConfig, defaultLang, icons: [...ICONS_AUTO, ...ICONS] }),
   provideNzConfig(ngZorroConfig),

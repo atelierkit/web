@@ -9,13 +9,28 @@ import {
 import { Injector, inject } from '@angular/core';
 import { ALLOW_ANONYMOUS } from '@delon/auth';
 import { IGNORE_BASE_URL, SettingsService } from '@delon/theme';
-import { environment } from '@env/environment';
 import type { NzSafeAny } from 'ng-zorro-antd/core/types';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { Observable, of, throwError, mergeMap, catchError } from 'rxjs';
 
 import { ReThrowHttpError, getAdditionalHeaders, toLogin } from './helper';
 import { tryRefreshToken } from './refresh-token';
+import { REFRESH_TOKEN_OPTIONS } from './refresh-token-options';
+
+/**
+ * 是否由默认拦截器自己续期
+ *
+ * 注：续期方式由各应用注入（见 `REFRESH_TOKEN_OPTIONS`）；`auth-refresh` 策略下由
+ * `@delon/auth` 的 `provideBindAuthRefresh` 接管，这里只认 `re-request`。
+ *
+ * @param injector 当前注入器
+ * @returns 需要由本拦截器续期并重放原请求时为 `true`
+ */
+function refreshByInterceptor(injector: Injector): boolean {
+  /** 续期配置 */
+  const options = injector.get(REFRESH_TOKEN_OPTIONS);
+  return options.enabled && options.type === 're-request';
+}
 
 function handleData(
   injector: Injector,
@@ -34,10 +49,7 @@ function handleData(
       if (anonymous) {
         break;
       }
-      if (
-        environment.api.refreshTokenEnabled &&
-        environment.api.refreshTokenType === 're-request'
-      ) {
+      if (refreshByInterceptor(injector)) {
         return tryRefreshToken(injector, ev, req, next);
       }
       toLogin(injector);

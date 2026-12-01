@@ -11,6 +11,7 @@ export * from './net/default.interceptor';
 export * from './net/device';
 export * from './net/helper';
 export { provideBindAuthRefresh } from './net/refresh-token';
+export * from './net/refresh-token-options';
 
 // 鉴权
 export * from './passport/passport.service';
