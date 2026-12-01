@@ -51,7 +51,8 @@ jobs:
 
       - name: 代码检查
         # 只跑 TS 侧 lint；stylelint 带 --fix，不适合在 CI 里改文件
-        run: npx --no-install ng lint admin
+        # 应用与库是两个 project，必须都跑，否则库的 lint 规则形同虚设
+        run: npx --no-install ng lint admin && npx --no-install ng lint libs
 
       - name: 图标注册检查
         # 与 pre-commit 钩子一致：模板 / TS 字符串里引用的图标必须已注册，
@@ -62,9 +63,12 @@ jobs:
         # 单元测试跑在真实 Chromium 里（@angular/build:unit-test + Playwright）
         run: npx --no-install playwright install --with-deps chromium
 
-      - name: 单元测试与覆盖率门槛
+      - name: 单元测试与覆盖率门槛（admin）
         # 覆盖率门槛只在带 --coverage 时生效，所以 CI 跑 coverage 配置而不是裸 ng test
         run: npx --no-install ng test admin -c coverage --coverage --watch=false
+
+      - name: 单元测试与覆盖率门槛（libs）
+        run: npx --no-install ng test libs -c coverage --coverage --watch=false
 
       - name: 编译源代码
         # 产物 dist/admin/browser 会被 Dockerfile 拷进镜像

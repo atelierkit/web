@@ -117,8 +117,37 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "browsers": ["chromium"],
-            "runnerConfig": "vitest.config.ts",
-            "include": ["**/*.spec.ts", "../../../libs/*/src/**/*.spec.ts"]
+            "runnerConfig": "vitest.admin.config.ts"
+          },
+          "configurations": {
+            "coverage": {
+              "coverageReporters": ["lcov"],
+              "browsers": ["ChromiumHeadless"],
+              "coverageExclude": ["libs/**"]
+            }
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["projects/admin/src/**/*.ts", "projects/admin/src/**/*.html"]
+          }
+        }
+      }
+    },
+    "libs": {
+      "projectType": "library",
+      "root": "libs",
+      "sourceRoot": "libs",
+      "prefix": "lib",
+      "architect": {
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "browsers": ["chromium"],
+            "buildTarget": "admin:build:development",
+            "tsConfig": "libs/tsconfig.json",
+            "runnerConfig": "vitest.libs.config.ts"
           },
           "configurations": {
             "coverage": {
@@ -130,12 +159,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": [
-              "projects/admin/src/**/*.ts",
-              "projects/admin/src/**/*.html",
-              "libs/**/*.ts",
-              "libs/**/*.html"
-            ]
+            "lintFilePatterns": ["libs/**/*.ts", "libs/**/*.html"]
           }
         }
       }

@@ -14,3 +14,4 @@ npx --no-install tsc -p projects/admin/tsconfig.app.json --noEmit
 node scripts/check-icons.mjs
 npx --no-install lint-staged --max-arg-length 3000
 npx --no-install ng test admin --watch=false
+npx --no-install ng test libs --watch=false

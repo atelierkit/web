@@ -1,0 +1,16 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  // 库的整体配置：源码与 spec 同属一个「工程」，eslint 的 projectService 与
+  // `ng test libs` 都用它（typecript-eslint 只认 `tsconfig.json`，分散成
+  // libs/<name>/tsconfig.lib.json 之类会导致库文件「was not found by the project service」）。
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "vitest/globals"
+    ]
+  },
+  "include": [
+    "*/src/**/*.ts"
+  ]
+}
