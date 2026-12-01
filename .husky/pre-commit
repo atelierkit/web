@@ -13,4 +13,4 @@ export NODE_OPTIONS="--max-old-space-size=4096"
 npx --no-install tsc -p projects/admin/tsconfig.app.json --noEmit
 node scripts/check-icons.mjs
 npx --no-install lint-staged --max-arg-length 3000
-npx --no-install ng test --watch=false
+npx --no-install ng test admin --watch=false

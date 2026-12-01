@@ -51,7 +51,7 @@ jobs:
 
       - name: 代码检查
         # 只跑 TS 侧 lint；stylelint 带 --fix，不适合在 CI 里改文件
-        run: yarn lint:ts
+        run: npx --no-install ng lint admin
 
       - name: 图标注册检查
         # 与 pre-commit 钩子一致：模板 / TS 字符串里引用的图标必须已注册，
@@ -64,11 +64,11 @@ jobs:
 
       - name: 单元测试与覆盖率门槛
         # 覆盖率门槛只在带 --coverage 时生效，所以 CI 跑 coverage 配置而不是裸 ng test
-        run: npx --no-install ng test -c coverage --coverage --watch=false
+        run: npx --no-install ng test admin -c coverage --coverage --watch=false
 
       - name: 编译源代码
         # 产物 dist/admin/browser 会被 Dockerfile 拷进镜像
-        run: yarn build
+        run: npx --no-install ng build admin
 
       - name: 准备 Buildx
         uses: docker/setup-buildx-action@v4
