@@ -15,7 +15,7 @@
     "module": "preserve",
     "allowSyntheticDefaultImports": true,
     "paths": {
-      "@shared": ["./projects/admin/src/app/shared/index"],
+      "@shared": ["./libs/shared/src/public-api.ts"],
       "@core": ["./projects/admin/src/app/core/index"],
       "@env/*": ["./projects/admin/src/environments/*"],
       "@_mock": ["./_mock/index"]

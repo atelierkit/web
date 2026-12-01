@@ -1,6 +1,5 @@
 import type { ITokenModel } from '@delon/auth';
-
-import { isTokenValid } from '../../shared/utils/token';
+import { isTokenValid } from '@shared';
 
 /** 首页令牌展示状态 */
 export interface HomeTokenState {

@@ -6,10 +6,10 @@ import {
   input,
   linkedSignal,
 } from '@angular/core';
-import { assetUrl } from '@core';
 import { SettingsService } from '@delon/theme';
 import { NzAvatarModule } from 'ng-zorro-antd/avatar';
 
+import { assetUrl } from '../utils/asset-url';
 import { avatarColorOf, avatarTextOf } from '../utils/avatar';
 
 /**

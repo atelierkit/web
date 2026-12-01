@@ -117,7 +117,8 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "browsers": ["chromium"],
-            "runnerConfig": "vitest.config.ts"
+            "runnerConfig": "vitest.config.ts",
+            "include": ["**/*.spec.ts", "../../../libs/shared/src/**/*.spec.ts"]
           },
           "configurations": {
             "coverage": {
@@ -129,7 +130,12 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["projects/admin/src/**/*.ts", "projects/admin/src/**/*.html"]
+            "lintFilePatterns": [
+              "projects/admin/src/**/*.ts",
+              "projects/admin/src/**/*.html",
+              "libs/**/*.ts",
+              "libs/**/*.html"
+            ]
           }
         }
       }
