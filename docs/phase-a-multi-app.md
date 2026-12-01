@@ -148,3 +148,52 @@ COPY dist/${APP}/browser /usr/share/nginx/html
 - 不改任何业务逻辑、不升级依赖、不调整样式
 - 不新增 `projects/student`（阶段 C 才有）
 - 不抽 `libs/auth`、`libs/layout`（只有 admin 一个使用者，抽了只是换目录位置）
+
+## 7. 执行记录（2026-12-01 完成，与上面的差异都在这里）
+
+按步骤顺序落了 8 次提交，每步独立可构建、门禁全绿：
+
+| 步骤 | 提交 | 说明 |
+| --- | --- | --- |
+| 1 | `refactor(web): src 迁入 projects/admin…` | 含 tsconfig 下沉、angular.json 改名、路径引用同步 |
+| 2 | `refactor(web): 抽出 libs/shared 库…` | |
+| 3 | `refactor(web): 抽出 libs/core 库…` | |
+| 4 | `refactor(core): 拦截器的续期策略改为注入…` | 唯一改逻辑的一步 |
+| 5 | `chore(lint): 增加应用与库的分层边界规则…` | |
+| 6 | `chore(build): 脚本与门禁按 project 展开…` | |
+| 7 | `test: 覆盖率拆成 admin / libs 两套配置…` | 库有了自己的测试 target |
+| 8 | `build: 镜像按 APP 参数打包…` | Dockerfile `ARG APP` |
+
+### 与清单不一致的地方（都是执行中撞出来的，取舍写在提交信息里）
+
+1. **`asset-url.ts` 进的是 `libs/shared/src/utils/`，不是 `libs/core`**。它唯一的消费者是
+   `shared/avatar/user-avatar.ts`，留在 core 就成了 shared → core，与「shared ← core」方向相反。
+2. **库的 tsconfig 只有 `libs/tsconfig.json` 一份**（`include: ["*/src/**/*.ts"]`）。
+   先按 `libs/<name>/tsconfig.lib.json` 拆分，实测 typescript-eslint 的 projectService 只认
+   `tsconfig.json`，库 spec 直接报 23 个「was not found by the project service」。
+3. **admin 测试计划的 `include` 与 `projects/admin/tsconfig.spec.json` 都要在步骤 2-6 期间
+   临时包含库 spec**：`@angular/build:unit-test` 的 `include` 是按 sourceRoot 相对解析的，
+   只改 tsconfig 收不到库的 spec（实测 514 → 443）。步骤 7 一并移除。
+4. **libs 的 test target 必须给 `buildTarget`**（现指向 `admin:build:development`）：
+   `@angular/build:unit-test` 没有默认库 target，不给会报
+   「Could not load build target options for libs:build:development」。
+5. **admin 的覆盖率必须 `coverageExclude: ["libs/**"]`**，否则库代码会被应用的测试计划加载、
+   却只被库自己的 spec 覆盖，应用的语句覆盖率被拖到 78%；排除后应用自身为 95.3%。
+6. **pre-commit 的 `lint-staged` 要限长**（`--max-arg-length 3000`）：Windows 命令行上限约 8k，
+   整目录 `git mv`（一次暂存 390 个文件）会被拼成超长命令而失败。
+7. **`test:libs` / 钩子里的 `ng test libs` 顺延到步骤 7**：libs 的测试 target 还没建，
+   提前加会让每一次中间提交的 pre-commit 直接失败。
+
+### 实测值（用于后续标定门槛）
+
+| target | spec 文件 | 用例 | 语句/行 | 分支 | 函数 |
+| --- | --- | --- | --- | --- | --- |
+| `admin`（排除 libs） | 33 | 385 | 95.32% | 92.24% | 89.59% |
+| `libs` | 23 | 130 | 88.34% | 84.50% | 88.03% |
+
+合计 515 个用例（基线 514 + 步骤 4 新增 1 个 re-request 续期用例）。
+
+### 尚未验证
+
+`Dockerfile` 的 `ARG APP` 只能由 CI 验证——本机没有 docker CLI；`dist/admin/browser` 产物已确认存在。
+工控机重建 `admin-web` 的部署验收同样待做。
