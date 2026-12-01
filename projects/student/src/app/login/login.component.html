@@ -1,0 +1,38 @@
+<div class="login">
+  <header class="login-head">
+    <h1 class="login-title">我的错题本</h1>
+    <p class="login-desc">用老师或家长给你的账号登录，查看今天要复习的题。</p>
+  </header>
+
+  <form class="login-form" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="field">
+      <span class="field-label">账号</span>
+      <input
+        class="field-input"
+        type="text"
+        autocomplete="username"
+        formControlName="username"
+        placeholder="请输入账号"
+      />
+    </label>
+
+    <label class="field">
+      <span class="field-label">密码</span>
+      <input
+        class="field-input"
+        type="password"
+        autocomplete="current-password"
+        formControlName="password"
+        placeholder="请输入密码"
+      />
+    </label>
+
+    @if (error()) {
+      <p class="login-error" role="alert">{{ error() }}</p>
+    }
+
+    <button class="login-submit" type="submit" [disabled]="loading()">
+      {{ loading() ? '登录中…' : '登录' }}
+    </button>
+  </form>
+</div>

@@ -1,0 +1,239 @@
+.review {
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+}
+
+.review-progress {
+  font-variant-numeric: tabular-nums;
+  color: var(--stu-text-secondary);
+}
+
+.review-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.review-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  color: var(--stu-text-secondary);
+  text-align: center;
+}
+
+.review-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #d4380d;
+  background: #fff2e8;
+}
+
+.done-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--stu-text);
+}
+
+.done-desc {
+  margin: 0;
+}
+
+.card {
+  display: flex;
+
+  /* 注：不拉满整屏 —— 拉满会在答案与底部按钮之间留出大片空白，
+     内容高度 + 垂直居中的观感更适合投影与笔记本 */
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--stu-border);
+  border-radius: 16px;
+  background: var(--stu-bg-elevated);
+}
+
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 13px;
+  color: var(--stu-text-secondary);
+}
+
+.card-stem {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.card-options {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.reveal {
+  cursor: pointer;
+  min-height: 48px;
+  margin-top: 8px;
+  border: 1px dashed #3370ff;
+  border-radius: 12px;
+  font: inherit;
+  color: #3370ff;
+  background: rgb(51 112 255 / 6%);
+}
+
+.answer {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f7f8fa;
+}
+
+.answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+}
+
+.answer-label {
+  min-width: 72px;
+  font-size: 13px;
+  color: var(--stu-text-secondary);
+}
+
+.answer-value {
+  font-size: 17px;
+  white-space: pre-line;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #d4380d;
+  background: #fff2e8;
+}
+
+.tag-node {
+  color: #0958d9;
+  background: #e6f4ff;
+}
+
+.hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #389e0d;
+  background: #f6ffed;
+}
+
+.review-foot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 16px;
+}
+
+.grade {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  border: 1px solid var(--stu-border);
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--stu-text);
+  background: var(--stu-bg-elevated);
+}
+
+.grade-key {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--stu-text-secondary);
+}
+
+.grade-again {
+  border-color: #ffa39e;
+  color: #cf1322;
+  background: #fff1f0;
+}
+
+.grade-hard {
+  border-color: #ffd591;
+  color: #d46b08;
+  background: #fff7e6;
+}
+
+.grade-good {
+  border-color: #b7eb8f;
+  color: #389e0d;
+  background: #f6ffed;
+}
+
+.grade:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.ghost {
+  cursor: pointer;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--stu-border);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--stu-text-secondary);
+  background: transparent;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: 18px;
+  }
+
+  .card-stem {
+    font-size: 19px;
+  }
+}

@@ -1,0 +1,42 @@
+/**
+ * 学生端全局样式
+ *
+ * ⚠️ 刻意**不** import `ng-zorro-antd` 全量主题，也**不** import `@delon/theme`：
+ * 后台那套样式 640 KB 量级，学生端一个表格都不用。
+ * 需要某个 nz 组件时，按其"按组件样式"单独引入（`@import "ng-zorro-antd/button/style/index.less"`），
+ * 不要图省事引整包。约定见 `teach-project-plan-2026-11-27.md` §7.3(d)。
+ */
+
+:root {
+  --stu-bg: #f7f8fa;
+  --stu-bg-elevated: #fff;
+  --stu-text: #1f2329;
+  --stu-text-secondary: #646a73;
+  --stu-border: #e5e6eb;
+  --stu-radius: 12px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  /* 注：用 100dvh 而非 100vh —— 手机浏览器地址栏收起时 100vh 会算错高度 */
+  min-height: 100dvh;
+  font:
+    16px/1.6 system-ui,
+    -apple-system,
+    'Segoe UI',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  color: var(--stu-text);
+  background: var(--stu-bg);
+  -webkit-font-smoothing: antialiased;
+}

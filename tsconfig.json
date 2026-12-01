@@ -33,6 +33,12 @@
     },
     {
       "path": "./projects/admin/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/student/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/student/tsconfig.spec.json"
     }
   ]
 }

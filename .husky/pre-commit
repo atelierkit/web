@@ -9,9 +9,13 @@
 # 不再需要 shebang 与 source _/husky.sh（那两行在 husky 10 会被移除）。
 # 注：lint-staged 必须限长 —— Windows 命令行上限约 8k 字符，大改动（如整目录 git mv，
 # 一次暂存 300+ 文件）会被拼成超长命令而报「命令行太长」；限长后它自动分批调用。
+# 注：三个测试 target 必须**逐个点名**跑 —— 任何一个不带 project 的 `ng test` 都只测到一个应用，
+# 剩下的应用会形成「门禁绿但用例没跑」的假绿（teach-web 的 pre-commit 就漏过 admin 的 281 个用例）。
 export NODE_OPTIONS="--max-old-space-size=4096"
 npx --no-install tsc -p projects/admin/tsconfig.app.json --noEmit
+npx --no-install tsc -p projects/student/tsconfig.app.json --noEmit
 node scripts/check-icons.mjs
 npx --no-install lint-staged --max-arg-length 3000
 npx --no-install ng test admin --watch=false
+npx --no-install ng test student --watch=false
 npx --no-install ng test libs --watch=false

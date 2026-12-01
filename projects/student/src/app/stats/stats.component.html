@@ -1,0 +1,78 @@
+<div class="stats">
+  <header class="stats-head">
+    <button class="ghost" type="button" (click)="back()">← 返回</button>
+    <h1 class="title">我的统计</h1>
+  </header>
+
+  @if (loading()) {
+    <p class="state">正在加载统计…</p>
+  } @else if (error()) {
+    <div class="state">
+      <p class="state-error" role="alert">{{ error() }}</p>
+      <button class="ghost" type="button" (click)="reload()">重新加载</button>
+    </div>
+  } @else if (overview(); as data) {
+    <section class="hero">
+      <div
+        class="ring"
+        [style.background]="ring()"
+        role="img"
+        [attr.aria-label]="'掌握率 ' + masteryText()"
+      >
+        <div class="ring-inner">
+          <strong class="ring-value">{{ masteryText() }}</strong>
+          <span class="ring-label">掌握率</span>
+        </div>
+      </div>
+      <div class="hero-side">
+        <p class="hero-line">{{ hint() }}</p>
+        <p class="hero-sub">已掌握 {{ data.mastered }} 题，共 {{ data.total }} 题参与统计</p>
+        <button class="primary" type="button" (click)="openReview()">去复习</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="cell">
+        <span class="cell-label">累计复习</span>
+        <strong class="cell-value">{{ data.totalReviews }} 次</strong>
+      </div>
+      <div class="cell">
+        <span class="cell-label">近 {{ data.days }} 天复习</span>
+        <strong class="cell-value">{{ data.recentReviewed }} 题</strong>
+      </div>
+      <div class="cell">
+        <span class="cell-label">今日待复习</span>
+        <strong class="cell-value">{{ data.due }} 题</strong>
+      </div>
+      <div class="cell">
+        <span class="cell-label">复习中 / 已掌握</span>
+        <strong class="cell-value"> {{ data.reviewing }} / {{ data.mastered }} </strong>
+      </div>
+    </section>
+
+    <section class="weak">
+      <h2 class="weak-title">薄弱知识点</h2>
+      @if (weak().length) {
+        <ul class="weak-list">
+          @for (item of weak(); track item.id) {
+            <li class="weak-item">
+              <div class="weak-head">
+                <span class="weak-name">{{ item.name }}</span>
+                <span class="weak-meta">
+                  {{ item.total }} 题 · 掌握率 {{ percent(item.masteryRate) }}
+                </span>
+              </div>
+              <div class="weak-bar">
+                <span class="weak-fill" [style.width]="barWidth(item.masteryRate)"></span>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="weak-empty">暂时没有薄弱项。复习几次后，这里会列出掌握率最低的知识点。</p>
+      }
+    </section>
+  } @else {
+    <p class="state">还没有参与统计的题目，先去复习几道吧。</p>
+  }
+</div>

@@ -1,0 +1,52 @@
+<!-- 类名沿用 kebab-case：仓库 stylelint 规则不允许 BEM 的 `__` -->
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">我的学习</h1>
+      <p class="page-desc">错题录入在电脑上完成，这里只负责查看与复习。</p>
+    </div>
+    <button class="sign-out" type="button" (click)="signOut()">退出</button>
+  </header>
+
+  @if (error()) {
+    <p class="page-error" role="alert">{{ error() }}</p>
+  }
+
+  <section class="summary" aria-label="复习概览">
+    <button class="summary-main" type="button" (click)="openReview()">
+      <span class="summary-label">今日待复习</span>
+      <span class="summary-value">
+        {{ loading() ? '…' : (summary()?.due ?? 0) }}
+      </span>
+      <span class="summary-action">开始复习 →</span>
+    </button>
+
+    <div class="summary-side">
+      <div class="summary-item">
+        <span class="summary-label">复习中</span>
+        <span class="summary-number">{{ summary()?.reviewing ?? 0 }}</span>
+      </div>
+      <div class="summary-item">
+        <span class="summary-label">已掌握</span>
+        <span class="summary-number">{{ summary()?.mastered ?? 0 }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="entries">
+    @for (entry of entries; track entry.text) {
+      @if (entry.ready) {
+        <a class="entry entry-ready" [routerLink]="entry.link">
+          <h2 class="entry-title">{{ entry.text }}</h2>
+          <p class="entry-desc">{{ entry.desc }}</p>
+        </a>
+      } @else {
+        <article class="entry entry-disabled">
+          <h2 class="entry-title">{{ entry.text }}</h2>
+          <p class="entry-desc">{{ entry.desc }}</p>
+          <span class="entry-badge">待接入</span>
+        </article>
+      }
+    }
+  </section>
+</div>
