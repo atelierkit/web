@@ -11,17 +11,26 @@
 
 ## 功能
 
+仓库是**双应用**：`admin`（运维 + 教辅管理 + 家长，端口 4200）与 `student`（孩子端，独立镜像）。
+
 | 分组 | 页面 | 入口 |
 | --- | --- | --- |
-| 行情数据 | 仪表板（默认落地页）、数据同步、数据浏览 | 侧边「行情数据」，登录即可看（写操作由后端拦） |
+| 行情数据 | 仪表板（管理员落地页）、数据同步、数据浏览 | 侧边「行情数据」，仅管理员 |
 | 账号管理 | 基本资料、更换邮箱、修改密码、登录有效期 | 侧边「账号管理」，任何登录用户可用 |
 | 访问控制 | 用户管理 `/auth/user`、角色管理 `/auth/role`、令牌管理 `/auth/token` | 侧边「访问控制」，仅管理员 |
 | 云服务 | 密钥管理 `/cloud/key`；KONG 网关 `/cloud/kong`、Docker 宿主机 `/cloud/docker`、Kubernetes 集群 `/cloud/kubernetes`、远程连接 `/cloud/remote` | 侧边「云服务」，仅管理员 |
 | 腾讯云 | 证书、域名与解析记录、CDN、轻量服务器与防火墙 `/tencent/:id` | 密钥列表里「服务商为腾讯云」那条的「管理」 |
 | 管理员 | 系统配置 `/admin/list`、`/admin/app`、`/admin/icp`，邮件配置，操作日志 `/admin/operate`，请求日志 `/admin/req` | 侧边「管理员」，仅管理员 |
+| 学生 | 我的孩子 `/children`（家长落地页）、学生档案 `/students`、学习统计 `/stats` | 侧边「学生」；档案仅管理员，其余按 `scopeOf` 过滤 |
+| 错题 | 错题列表 `/wrong-questions/list`、错题详情 `/wrong-questions/:id`、知识点维护 `/knowledge` | 侧边「错题」，管理员与家长可见 |
 
+- **角色落地**：`admin → /home`、`parent → /children`、其余 → `/stats`（`core/staff-landing.ts`）。
+  `/home`、`/auth`、`/cloud`、`/admin`、`/data`、`/students` 六个前缀由 `adminAreaGuard` 兜底，
+  配偶手输 URL 也进不去（菜单 ACL 只是隐藏入口，防不了手输）。
 - 云服务四类站点（KONG / Docker / Kubernetes / 远程连接）同一套「站点列表 + 站点详情标签页」的组织方式，详情页含各自的概览、资源页与变更历史。
 - 远程连接的详情页默认落在「终端」（浏览器内 SSH），不是概览页。
+- `student` 应用只有四个页面（首页 / 我的错题 / 今日复习 / 我的统计），刻意不引 ng-alain 与 ng-zorro 主题，
+  首屏预算 400 kB 告警线。
 
 ## 技术栈
 
@@ -59,16 +68,19 @@
 
 ```bash
 yarn install --frozen-lockfile
-yarn build          # 产物：dist/admin/browser（`ng b admin`）
+yarn build          # 只构建 admin：产物 dist/admin/browser（`ng b admin`）
+yarn build:student  # 只构建 student：产物 dist/student/browser（`ng b student`）
+yarn build:all      # 两个都构建（CI 走这条的等价拆分）
 ```
 
 - Node **24**（仓库 `.nvmrc` 为 `24.20.0`；Angular CLI 要求 ≥ 22.22.3）、yarn **1.22**。
-- 开发态用 `yarn start`（默认 http://localhost:4200），需先启动后端 `atelierkit/api`（默认 80 端口），
-  否则初始化状态与登录接口都会连接失败。
+- 开发态用 `yarn start`（admin，http://localhost:4200）或 `yarn start:student`（student，http://localhost:4201），
+  需先启动后端 `atelierkit/api`（默认 80 端口），否则初始化状态与登录接口都会连接失败。
+- 两个应用**各自一份** `assets/config.json`（`projects/<app>/src/assets/config.json`），后端地址分别配，互不影响。
 
 #### 1.2 nginx 站点
 
-把 `dist/admin/browser` 整个目录拷到服务器（例如 `/var/www/atelierkit/web`），然后：
+把 `dist/admin/browser`（或 `dist/student/browser`）整个目录拷到服务器（例如 `/var/www/atelierkit/web`），然后：
 
 ```nginx
 # 放在 http {} 块里（与 server 同级）：只在真正升级时才发 Connection: upgrade
@@ -183,12 +195,14 @@ curl -si 'http://127.0.0.1/socket.io/?EIO=4&transport=polling' | head -3
 
 ### 2. 单容器部署
 
-镜像只负责托管静态文件（`nginx:alpine` + `dist/admin/browser`），**构建在镜像外完成**。
+镜像只负责托管静态文件（`nginx:alpine` + `dist/<APP>/browser`），**构建在镜像外完成**。
+一个镜像装一个应用，用 `--build-arg APP=` 选：
 
 ```bash
 yarn build                                         # 产物必须在 docker build 之前存在
-docker build -t atelierkit/web .
-# 或直接用 CI 产出的镜像 ghcr.io/atelierkit/web:latest
+docker build --build-arg APP=admin -t atelierkit/web .
+# 或直接用 CI 产出的镜像 ghcr.io/atelierkit/web:latest / :student
+docker build --build-arg APP=student -t atelierkit/web:student .
 
 # 运行时配置：把 projects/admin/src/assets/config.json 复制到仓库根再按环境改
 # （别直接挂 dist/ 里那份，yarn build 会覆盖它）
@@ -559,25 +573,29 @@ spec:
 
 ## 测试与提交门禁
 
-仓库是 Angular 多项目结构：应用在 `projects/admin`，公共库在 `libs/`（`libs/shared` ← `libs/core` ← 应用），
-所以测试与构建都**必须带 project 名**——不带的话只会跑其中一个（或不跑），形成「门禁绿但一半用例没跑」的假绿。
+仓库是 Angular 多项目结构：两个应用在 `projects/admin`、`projects/student`，公共库在 `libs/`
+（`libs/shared` ← `libs/core` ← 应用），所以测试与构建都**必须带 project 名** ——
+不带的话只会跑其中一个（或不跑），形成「门禁绿但一半用例没跑」的假绿。
 
 ```bash
 # 单元测试（浏览器模式，Chromium 由 Playwright 驱动）
-yarn test               # = ng test admin
-yarn test:libs          # = ng test libs
+yarn test               # = ng test admin，44 个 spec / 482 用例
+yarn test:student       # = ng test student，3 个 spec / 38 用例
+yarn test:libs          # = ng test libs，23 个 spec / 130 用例
 
-# 覆盖率（两组都会跑并各自校验门槛）
+# 覆盖率（三组都会跑并各自校验门槛）
 yarn test-coverage
 ```
 
 仓库用 [husky](https://typicode.github.io/husky/) 挂了 `pre-commit` 钩子，**测试不通过就提交不了**，顺序为：
 
 1. `tsc -p projects/admin/tsconfig.app.json --noEmit`（类型检查，库源码作为依赖一并检查）
-2. `node scripts/check-icons.mjs`（图标注册检查）
-3. `lint-staged --max-arg-length 3000`（对暂存文件跑 eslint / stylelint；限长是因为 Windows 命令行上限约 8k）
-4. `ng test admin --watch=false`
-5. `ng test libs --watch=false`
+2. `tsc -p projects/student/tsconfig.app.json --noEmit`
+3. `node scripts/check-icons.mjs`（图标注册检查）
+4. `lint-staged --max-arg-length 3000`（对暂存文件跑 eslint / stylelint；限长是因为 Windows 命令行上限约 8k）
+5. `ng test admin --watch=false`
+6. `ng test student --watch=false`
+7. `ng test libs --watch=false`
 
 - 钩子由 `yarn install` 自动装好（`prepare: husky`，定义在 `.husky/pre-commit`），新克隆的仓库无需额外操作。
 - 单元测试跑在真实 Chromium 里：新机器若报找不到浏览器，先执行一次 `npx playwright install chromium`。
@@ -585,13 +603,18 @@ yarn test-coverage
 
 ### 覆盖率
 
-覆盖率按 target 分成两套（`vitest.admin.config.ts` / `vitest.libs.config.ts`），各自校验自己的
-`coverage.thresholds`，不达标直接失败（CI 跑的就是这两条）：
+覆盖率按 target 分成三套（`vitest.admin.config.ts` / `vitest.student.config.ts` / `vitest.libs.config.ts`），
+各自校验自己的 `coverage.thresholds`，不达标直接失败（CI 跑的就是这三条）：
 
-| target | 门槛（语句/行、分支、函数） | 实测 |
+| target | 门槛（语句、分支、函数、行） | 实测（阶段 C 之后） |
 | --- | --- | --- |
-| `admin`（排除 `libs/**`） | 93 / 89 / 87 | 95.3% / 92.2% / 89.6% |
-| `libs` | 84 / 80 / 84 | 88.3% / 84.5% / 88.0% |
+| `admin`（排除 `libs/**`） | 93 / 89 / 87 / 93 | 95.69% / 91.99% / 90.85% / 95.69% |
+| `student` | 97 / 95 / 97 / 97 | 100% / 98.00% / 100% / 100% |
+| `libs` | 84 / 80 / 84 / 84 | 88.34% / 84.50% / 88.03% / 88.34% |
+
+**为什么拆三套而不是一套**：`@angular/build:unit-test` 按「被测试加载过的文件」算分母。
+admin 有 44 个 spec 覆盖页面与库调用，student 只有 3 个 `*.format.ts` 进分母（页面组件没有 spec），
+两者合理水位差 7 个百分点以上 —— 共用门槛必然一边恒红或一边恒假绿。
 
 **为什么 admin 要排除 `libs/**`**：`@angular/build:unit-test` 按「被测试加载过的文件」算分母，
 应用会加载库代码但只有库自己的 spec 覆盖它们，混在一起算会让应用的门槛失去意义（实测被拖到 78%）。
@@ -604,16 +627,20 @@ yarn test-coverage
 
 ```
 projects/admin/src/app/
-├── core/     # 应用级：startup（启动流程 + 菜单常量）
+├── core/     # 应用级：startup（启动流程 + 菜单常量）、staff-landing（角色落地）、admin-area.guard
 ├── layout/   # 布局
-└── routes/   # 各功能路由页（auth = 用户 / 角色 / 令牌；cloud = 密钥 / KONG；tencent = 腾讯云；admin = 配置 / 日志）
+└── routes/   # 各功能路由页（auth = 用户 / 角色 / 令牌；cloud = 密钥 / KONG；tencent = 腾讯云；
+              #   admin = 配置 / 日志；data = 行情；children / student / stats / wrong-question / knowledge = 教辅）
+
+projects/student/src/app/   # 孩子端：只有 home / login / review / stats / wrong-question 五个目录
+└── core/     # 自写的 fetch 封装（api.ts）、令牌、登录守卫
 
 libs/
 ├── shared/   # 零应用依赖的 UI 与工具（头像、ST/SF cell widget、utils/*）
 └── core/     # 平台层：网络拦截器、鉴权、站点信息、路由守卫（只依赖 libs/shared）
 ```
 
-依赖方向只有一条：`libs/shared` ← `libs/core` ← `projects/admin`，由 `eslint.config.mjs` 的
+依赖方向只有一条：`libs/shared` ← `libs/core` ← `projects/*`，由 `eslint.config.mjs` 的
 `no-restricted-imports` 挡住反向引用（库不得引用 `@env` 与 `projects/*`，shared 不得引用 `@core`）。
 别名：`@shared` → `libs/shared/src/public-api.ts`，`@core` → `libs/core/src/public-api.ts`。
 

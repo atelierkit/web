@@ -1,9 +1,10 @@
 # 静态产物镜像：Angular 构建在 CI（或本地 `yarn build`）完成，镜像只负责托管
 FROM nginx:alpine
 
-# 要打包进镜像的应用：产物目录 dist/<APP>/browser。
-# 多应用后一个镜像只装一个应用（当前是 admin；学生端将来自成镜像，见 docs/phase-a-multi-app.md）。
-# 用法：docker build --build-arg APP=admin -t atelierkit/web .
+# 要打包进镜像的应用：产物目录 dist/<APP>/browser（`admin` 或 `student`）。
+# 多应用后一个镜像只装一个应用，两个应用各自一个 tag（见 .github/workflows/docker.yml）。
+# 用法：docker build --build-arg APP=admin -t atelierkit/web:latest .
+#       docker build --build-arg APP=student -t atelierkit/web:student .
 ARG APP=admin
 
 ENV TZ=Asia/Shanghai
