@@ -24,6 +24,8 @@ export const MENUS: Menu[] = [
         text: '首页',
         link: '/home',
         icon: { type: 'icon', value: 'home' },
+        // 注：仪表板是管理员视图；家长登录后直接落在「我的孩子」，不需要这个入口
+        acl: 'admin',
       },
     ],
   },
@@ -163,6 +165,53 @@ export const MENUS: Menu[] = [
         text: '数据浏览',
         link: '/data/browser',
         icon: { type: 'icon', value: 'database' },
+      },
+    ],
+  },
+  {
+    // 注：本组是「一个孩子一个家」的核心视图 —— 配偶只在这里与错题里活动，
+    // 仪表板 / 访问控制 / 云服务 / 行情 / 学生档案均由 `adminAreaGuard` 挡在门外（见 routes.ts）
+    text: '学生',
+    group: true,
+    children: [
+      {
+        // 注：家长落地页，管理员不需要（管理员看全部学生用「学生档案」）
+        text: '我的孩子',
+        link: '/children',
+        icon: { type: 'icon', value: 'team' },
+        acl: 'parent',
+      },
+      {
+        text: '学生档案',
+        link: '/students',
+        icon: { type: 'icon', value: 'team' },
+        acl: 'admin',
+      },
+      {
+        // 注：家长也能看，但只看得到名下孩子（后端按 scopeOf 过滤）
+        text: '学习统计',
+        link: '/stats',
+        icon: { type: 'icon', value: 'dashboard' },
+        acl: ['admin', 'parent'],
+      },
+    ],
+  },
+  {
+    // 注：错题是教辅的主功能，家长与学生都要看（后端按 scopeOf 过滤）
+    text: '错题',
+    group: true,
+    children: [
+      {
+        text: '错题列表',
+        link: '/wrong-questions/list',
+        icon: { type: 'icon', value: 'file-text' },
+      },
+      {
+        text: '知识点维护',
+        link: '/knowledge',
+        icon: { type: 'icon', value: 'profile' },
+        // 注：学生只读（录题/复习时要显示名字），维护入口只给 admin 与 parent
+        acl: ['admin', 'parent'],
       },
     ],
   },

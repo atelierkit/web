@@ -1,0 +1,86 @@
+<page-header title="学生档案" [action]="actionTpl" [autoBreadcrumb]="false" />
+<ng-template #actionTpl>
+  <button nz-button type="button" nzType="primary" (click)="openCreate()">新建学生</button>
+  <button nz-button type="button" (click)="fresh()">刷新</button>
+</ng-template>
+
+<nz-card nzTitle="筛选">
+  <div class="filter-row">
+    <input
+      nz-input
+      class="filter-input"
+      placeholder="按姓名查询"
+      [ngModel]="keyword()"
+      (ngModelChange)="keyword.set($event)"
+      (keyup.enter)="search()"
+    />
+    <button nz-button type="button" nzType="primary" (click)="search()">查询</button>
+  </div>
+</nz-card>
+
+<nz-alert
+  nzType="info"
+  nzShowIcon
+  style="margin-top: 16px"
+  nzMessage="一个登录账号只能绑定一份学生档案；绑好后学生即可用该账号登录学生端（/s/）。家长与管理员账号不会出现在候选里。"
+/>
+
+<st
+  [data]="rows()"
+  [columns]="columns"
+  [loading]="loading()"
+  [page]="page"
+  style="margin-top: 16px"
+/>
+
+<nz-modal
+  [nzVisible]="!!bindTarget()"
+  nzTitle="绑定登录账号"
+  [nzFooter]="null"
+  (nzOnCancel)="closeBind()"
+  nzWidth="520"
+>
+  <!-- 注：ng-zorro 22 的 nz-modal 必须用 *nzModalContent 投影内容；
+       直接写子节点只会渲染标题，弹窗主体是空白 -->
+  <ng-container *nzModalContent>
+    @if (bindTarget(); as target) {
+      <p>
+        为学生 <strong>{{ target.name }}</strong> 绑定登录账号。
+      </p>
+      <nz-select
+        class="account-select"
+        [ngModel]="selectedAccountId()"
+        (ngModelChange)="selectedAccountId.set($event)"
+        nzShowSearch
+        nzAllowClear
+        nzPlaceHolder="选择学生账号"
+      >
+        @for (account of candidates(); track account.id) {
+          <nz-option [nzValue]="account.id" [nzLabel]="labelOf(account)" />
+        }
+      </nz-select>
+
+      @if (!candidates().length) {
+        <p class="hint">
+          没有可绑定的学生账号，请先在「访问控制 → 用户管理」创建一个 student 角色账号。
+        </p>
+      } @else {
+        <p class="hint">候选只包含 student 角色且未绑定其它学生的账号。</p>
+      }
+
+      <div class="modal-foot">
+        <button nz-button type="button" (click)="closeBind()">取消</button>
+        <button
+          nz-button
+          type="button"
+          nzType="primary"
+          [nzLoading]="binding()"
+          [disabled]="selectedAccountId() === null"
+          (click)="confirmBind()"
+        >
+          绑定
+        </button>
+      </div>
+    }
+  </ng-container>
+</nz-modal>

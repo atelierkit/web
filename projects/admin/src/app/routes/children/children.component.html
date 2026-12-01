@@ -1,0 +1,55 @@
+<page-header title="我的孩子" [action]="actionTpl" [autoBreadcrumb]="false" />
+<ng-template #actionTpl>
+  <button nz-button type="button" (click)="fresh()">刷新</button>
+</ng-template>
+
+@if (loading()) {
+  <p class="state">正在加载…</p>
+} @else if (error()) {
+  <div class="state">
+    <p class="state-error" role="alert">{{ error() }}</p>
+    <button nz-button type="button" (click)="fresh()">重新加载</button>
+  </div>
+} @else if (cards().length === 0) {
+  <p class="state">还没有关联的孩子。请让管理员在「学生档案」里建立档案并关联你的账号。</p>
+} @else {
+  <section class="child-grid" aria-label="我的孩子">
+    @for (card of cards(); track card.id) {
+      <article class="child-card">
+        <header class="child-head">
+          <h2 class="child-name">{{ card.name }}</h2>
+          <span class="child-grade">{{ card.grade || '年级未填' }}</span>
+        </header>
+
+        <div class="mastery">
+          <div class="mastery-value">
+            <strong>{{ card.masteryText }}</strong>
+            <span>掌握率</span>
+          </div>
+          <div class="bar" aria-hidden="true">
+            <span class="bar-fill" [style.width.%]="card.masteryValue"></span>
+          </div>
+        </div>
+
+        <dl class="metrics">
+          <div class="metric">
+            <dt>已掌握</dt>
+            <dd>{{ card.mastered }} / {{ card.total }} 题</dd>
+          </div>
+          <div class="metric">
+            <dt>今日待复习</dt>
+            <dd>{{ card.due }} 题</dd>
+          </div>
+          <div class="metric">
+            <dt>近 {{ card.days }} 天复习</dt>
+            <dd>{{ card.recentReviewed }} 题</dd>
+          </div>
+        </dl>
+
+        <button nz-button type="button" nzType="primary" (click)="openStats(card.id)">
+          查看统计
+        </button>
+      </article>
+    }
+  </section>
+}

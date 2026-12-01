@@ -1,0 +1,42 @@
+<page-header title="学习统计" [action]="actionTpl" [autoBreadcrumb]="false" />
+<ng-template #actionTpl>
+  <button nz-button type="button" (click)="fresh()">刷新</button>
+</ng-template>
+
+<nz-card nzTitle="范围">
+  <div class="filter-row">
+    <nz-select
+      class="student-select"
+      [ngModel]="studentId()"
+      (ngModelChange)="onStudentChange($event)"
+      nzAllowClear
+      nzShowSearch
+      nzPlaceHolder="全部学生"
+    >
+      @for (student of students(); track student.id) {
+        <nz-option [nzValue]="student.id" [nzLabel]="student.name" />
+      }
+    </nz-select>
+    <span class="filter-hint"> 不选表示当前账号可见范围内的全部学生；复习窗口为最近 7 天。 </span>
+  </div>
+</nz-card>
+
+@if (loading() && !overview()) {
+  <p class="loading-text">正在加载统计…</p>
+} @else if (overview(); as data) {
+  <section class="cards" aria-label="统计总览">
+    @for (card of cards(); track card.label) {
+      <article [class]="'stat-card stat-card-' + card.tone">
+        <span class="stat-label">{{ card.label }}</span>
+        <strong class="stat-value">{{ card.value }}</strong>
+        <span class="stat-hint">{{ card.hint }}</span>
+      </article>
+    }
+  </section>
+
+  <nz-alert nzType="info" nzShowIcon style="margin-top: 16px" [nzMessage]="summary()" />
+
+  <nz-card nzTitle="知识点分布" style="margin-top: 16px">
+    <st [data]="knowledge()?.data ?? []" [columns]="columns" [page]="page" />
+  </nz-card>
+}

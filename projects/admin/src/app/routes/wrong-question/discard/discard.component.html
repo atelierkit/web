@@ -1,0 +1,25 @@
+<p class="text-muted">丢弃后这道题不再出现在复习清单里，记录与操作日志都保留（可追溯，不删行）。</p>
+<p class="stem-line">{{ data.stem }}</p>
+<label for="discard-reason">丢弃原因（必填）</label>
+<textarea
+  id="discard-reason"
+  nz-input
+  rows="3"
+  [attr.maxlength]="reasonMax"
+  placeholder="例如：这一页重复上传了 / 识别错题，重拍后已重录"
+  [value]="reason()"
+  (input)="onReason($any($event.target).value)"
+></textarea>
+<div class="text-right pt-md">
+  <button nz-button type="button" (click)="cancel()">取消</button>
+  <button
+    nz-button
+    type="button"
+    nzType="primary"
+    nzDanger
+    [disabled]="!reason().trim()"
+    (click)="ok()"
+  >
+    确认丢弃
+  </button>
+</div>

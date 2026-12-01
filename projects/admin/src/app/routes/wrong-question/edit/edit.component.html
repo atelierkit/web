@@ -1,0 +1,12 @@
+<sf
+  #sf
+  [schema]="schema"
+  [ui]="ui"
+  [formData]="initial"
+  button="none"
+  (formSubmit)="onSubmit($event)"
+/>
+<div class="text-right pt-md">
+  <button nz-button type="button" (click)="cancel()">取消</button>
+  <button nz-button type="button" nzType="primary" (click)="ok()">保存</button>
+</div>

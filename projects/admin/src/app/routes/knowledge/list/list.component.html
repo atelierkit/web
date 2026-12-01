@@ -1,0 +1,29 @@
+<page-header title="知识点维护" [action]="actionTpl" [autoBreadcrumb]="false" />
+<ng-template #actionTpl>
+  <button nz-button type="button" nzType="primary" (click)="openCreate()">新建</button>
+  <button nz-button type="button" (click)="fresh()">刷新</button>
+</ng-template>
+<nz-card nzTitle="筛选">
+  <sf #sf [schema]="schema" [ui]="ui" button="none" (formChange)="onFormChange($event)" />
+  <div class="text-right pt-md">
+    <button nz-button type="button" nzType="primary" (click)="search()">查询</button>
+    <button nz-button type="button" (click)="reset()">重置</button>
+  </div>
+</nz-card>
+<nz-alert
+  nzType="info"
+  nzShowIcon
+  style="margin-top: 16px"
+  nzMessage="知识点是共享词表：错题只存编码，删除会让历史题目的归类悬空 —— 所以这里只提供「停用」"
+/>
+<st
+  [data]="data()"
+  [columns]="columns"
+  [loading]="loading()"
+  [pi]="pi()"
+  [ps]="ps()"
+  [total]="total()"
+  [page]="page"
+  (change)="change($event)"
+  style="margin-top: 16px"
+/>

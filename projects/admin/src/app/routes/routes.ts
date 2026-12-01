@@ -59,6 +59,36 @@ export const routes: Routes = [
         data: { title: '阿里云' },
         loadChildren: () => import('./aliyun/routes').then((m) => m.routes),
       },
+      // 我的孩子（家长落地页），注：数据由后端 scopeOf 过滤，管理员也能打开
+      {
+        path: 'children',
+        data: { title: '我的孩子' },
+        loadChildren: () => import('./children/routes').then((m) => m.routes),
+      },
+      // 学生档案（列表 + 登录账号绑定），注：绑定接口仅 admin，候选账号也来自 admin 接口
+      {
+        path: 'students',
+        data: { title: '学生档案' },
+        loadChildren: () => import('./student/routes').then((m) => m.routes),
+      },
+      // 学习统计（掌握率 / 复习量 / 知识点分布），注：后端按 scopeOf 过滤，家长只看得到孩子
+      {
+        path: 'stats',
+        data: { title: '学习统计' },
+        loadChildren: () => import('./stats/routes').then((m) => m.routes),
+      },
+      // 错题（列表 / 详情），注：权限由后端 scopeOf() 过滤，家长只看得到自己名下的孩子
+      {
+        path: 'wrong-questions',
+        data: { title: '错题' },
+        loadChildren: () => import('./wrong-question/routes').then((m) => m.routes),
+      },
+      // 知识点（扁平共享词表），注：只有列表页，新建 / 编辑都在弹窗里
+      {
+        path: 'knowledge',
+        data: { title: '知识点' },
+        loadChildren: () => import('./knowledge/routes').then((m) => m.routes),
+      },
     ],
   },
   // passport

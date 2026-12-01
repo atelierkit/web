@@ -1,0 +1,112 @@
+.state {
+  margin-top: 32px;
+  color: rgb(0 0 0 / 45%);
+  text-align: center;
+}
+
+.state-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #d4380d;
+  background: #fff2e8;
+}
+
+.child-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.child-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid #f0f0f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.child-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.child-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.child-grade {
+  font-size: 13px;
+  color: rgb(0 0 0 / 45%);
+}
+
+.mastery {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mastery-value {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.mastery-value strong {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1677ff;
+}
+
+.mastery-value span {
+  font-size: 12px;
+  color: rgb(0 0 0 / 45%);
+}
+
+.bar {
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background: #eef0f3;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #1677ff;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metric dt {
+  font-size: 12px;
+  color: rgb(0 0 0 / 45%);
+}
+
+.metric dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.child-card button {
+  align-self: flex-start;
+}

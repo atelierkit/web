@@ -1,0 +1,92 @@
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.student-select {
+  width: 240px;
+}
+
+.filter-hint {
+  font-size: 12px;
+  color: rgb(0 0 0 / 45%);
+}
+
+.loading-text {
+  margin-top: 24px;
+  color: rgb(0 0 0 / 45%);
+}
+
+.cards {
+  display: grid;
+
+  /* 六张卡片固定一行，避免 5+1 的换行；窄屏再退成 3 列 / 2 列 */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+@media (max-width: 1400px) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: rgb(0 0 0 / 45%);
+}
+
+.stat-value {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.stat-hint {
+  font-size: 12px;
+  color: rgb(0 0 0 / 45%);
+}
+
+/* 用左侧色条区分重点，不整卡上色 —— 六张彩色卡片会盖过表格本身 */
+.stat-card-primary {
+  border-left: 3px solid #1677ff;
+}
+
+.stat-card-primary .stat-value {
+  color: #1677ff;
+}
+
+.stat-card-success {
+  border-left: 3px solid #52c41a;
+}
+
+.stat-card-success .stat-value {
+  color: #389e0d;
+}
+
+.stat-card-warning {
+  border-left: 3px solid #faad14;
+}
+
+.stat-card-warning .stat-value {
+  color: #d48806;
+}
