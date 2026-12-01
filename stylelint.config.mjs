@@ -60,5 +60,5 @@ export default {
       },
     ],
   },
-  ignoreFiles: ['src/assets/**/*'],
+  ignoreFiles: ['projects/admin/src/assets/**/*'],
 };

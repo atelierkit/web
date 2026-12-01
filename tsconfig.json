@@ -15,9 +15,9 @@
     "module": "preserve",
     "allowSyntheticDefaultImports": true,
     "paths": {
-      "@shared": ["./src/app/shared/index"],
-      "@core": ["./src/app/core/index"],
-      "@env/*": ["./src/environments/*"],
+      "@shared": ["./projects/admin/src/app/shared/index"],
+      "@core": ["./projects/admin/src/app/core/index"],
+      "@env/*": ["./projects/admin/src/environments/*"],
       "@_mock": ["./_mock/index"]
     }
   },
@@ -29,10 +29,10 @@
   "files": [],
   "references": [
     {
-      "path": "./tsconfig.app.json"
+      "path": "./projects/admin/tsconfig.app.json"
     },
     {
-      "path": "./tsconfig.spec.json"
+      "path": "./projects/admin/tsconfig.spec.json"
     }
   ]
 }

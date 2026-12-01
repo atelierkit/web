@@ -20,8 +20,8 @@ import { fileURLToPath } from 'node:url';
 
 /** 项目根目录（本脚本在 scripts/ 下） */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** 源码根目录 */
-const SRC = join(ROOT, 'src');
+/** 源码根目录（多应用化后源码在 projects/<app>/src，图标登记表也在其中） */
+const SRC = join(ROOT, 'projects', 'admin', 'src');
 
 /**
  * `nzType` 里出现的**非图标**取值
@@ -170,8 +170,8 @@ if (missing.length > 0) {
   for (const item of missing) {
     console.error(`  ${item}`);
   }
-  console.error('\n修法：模板 / 行内模板里的加到 src/style-icons-auto.ts（或跑 yarn icon 重新生成）；');
-  console.error('      TS 字符串、生成器白名单、组件内部的加到 src/style-icons.ts。');
+  console.error('\n修法：模板 / 行内模板里的加到 projects/admin/src/style-icons-auto.ts（或跑 yarn icon 重新生成）；');
+  console.error('      TS 字符串、生成器白名单、组件内部的加到 projects/admin/src/style-icons.ts。');
   process.exit(1);
 }
 

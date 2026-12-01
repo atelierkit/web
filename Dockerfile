@@ -10,7 +10,7 @@ RUN apk add --no-cache tzdata \
 # 注意：默认的 /etc/nginx/conf.d/default.conf 里已有一个监听 80 的 server，
 # 这里用整份 nginx.conf 覆盖，default.conf 不再被 include，因此不会冲突
 COPY nginx.conf /etc/nginx/nginx.conf
-COPY dist/web/browser /usr/share/nginx/html
+COPY dist/admin/browser /usr/share/nginx/html
 
 EXPOSE 80
 

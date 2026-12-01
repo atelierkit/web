@@ -6,8 +6,9 @@
 .stylelintrc
 .prettierrc
 
-src/assets/*
-src/index.html
+# 应用源码在 projects/<app>/src
+projects/admin/src/assets/*
+projects/admin/src/index.html
 node_modules/
 .vscode/
 coverage/

@@ -15,7 +15,7 @@
     "check:icons": "node scripts/check-icons.mjs",
     "lint": "npm run lint:ts && npm run lint:style",
     "lint:ts": "ng lint",
-    "lint:style": "npx stylelint \"src/**/*.less\" --fix",
+    "lint:style": "npx stylelint \"projects/**/*.less\" --fix",
     "prepare": "husky"
   },
   "private": true,
@@ -79,10 +79,10 @@
     "vitest": "^5.0.5"
   },
   "lint-staged": {
-    "(src)/**/*.{html,ts}": [
+    "projects/**/*.{html,ts}": [
       "eslint --fix"
     ],
-    "(src)/**/*.less": [
+    "projects/**/*.less": [
       "npm run lint:style"
     ]
   }
