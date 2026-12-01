@@ -16,7 +16,7 @@
     "allowSyntheticDefaultImports": true,
     "paths": {
       "@shared": ["./libs/shared/src/public-api.ts"],
-      "@core": ["./projects/admin/src/app/core/index"],
+      "@core": ["./libs/core/src/public-api.ts"],
       "@env/*": ["./projects/admin/src/environments/*"],
       "@_mock": ["./_mock/index"]
     }

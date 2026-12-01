@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { PassportService, StartupService, apiErrorMessage } from '@core';
+import { PassportService, apiErrorMessage } from '@core';
 import { ReuseTabService } from '@delon/abc/reuse-tab';
 import { DA_SERVICE_TOKEN } from '@delon/auth';
 import { NzAlertModule } from 'ng-zorro-antd/alert';
@@ -10,6 +10,8 @@ import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { finalize } from 'rxjs';
+
+import { StartupService } from '../../../core';
 
 @Component({
   selector: 'passport-login',

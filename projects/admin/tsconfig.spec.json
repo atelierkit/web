@@ -7,11 +7,11 @@
       "vitest/globals"
     ]
   },
-  // 注：`libs/shared/src/**/*.spec.ts` 是阶段 A 的过渡项 —— 库还没有自己的测试 target，
+  // 注：`libs/*/src/**/*.spec.ts` 是阶段 A 的过渡项 —— 库还没有自己的测试 target，
   // 先由 admin 的测试计划收集，否则库的 spec 会静默不跑；拆出 libs 的测试 target 后删掉这一行。
   "include": [
     "src/**/*.d.ts",
     "src/**/*.spec.ts",
-    "../../libs/shared/src/**/*.spec.ts"
+    "../../libs/*/src/**/*.spec.ts"
   ]
 }

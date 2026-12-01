@@ -118,7 +118,7 @@
           "options": {
             "browsers": ["chromium"],
             "runnerConfig": "vitest.config.ts",
-            "include": ["**/*.spec.ts", "../../../libs/shared/src/**/*.spec.ts"]
+            "include": ["**/*.spec.ts", "../../../libs/*/src/**/*.spec.ts"]
           },
           "configurations": {
             "coverage": {

@@ -6,6 +6,7 @@ import {
   provideAppInitializer,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { SiteService, mergeApp, normalizeToken } from '@core';
 import { ReuseTabService } from '@delon/abc/reuse-tab';
 import { ACLService } from '@delon/acl';
 import { DA_SERVICE_TOKEN, TokenService } from '@delon/auth';
@@ -15,9 +16,6 @@ import { NzNotificationService } from 'ng-zorro-antd/notification';
 import { Observable, catchError, map, mergeMap, of, retry, timer } from 'rxjs';
 
 import { MENUS } from './menu.constant';
-import { normalizeToken } from '../net/helper';
-import { mergeApp } from '../site/site.format';
-import { SiteService } from '../site/site.service';
 
 /** 基础数据加载的重试次数，注：用于网络抖动、数据库连接被掐断等瞬时故障 */
 const LOAD_RETRY = 2;

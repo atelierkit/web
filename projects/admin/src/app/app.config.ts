@@ -15,7 +15,7 @@ import {
   withHashLocation,
   RouterFeatures,
 } from '@angular/router';
-import { defaultInterceptor, provideStartup } from '@core';
+import { defaultInterceptor, provideBindAuthRefresh } from '@core';
 import { provideCellWidgets } from '@delon/abc/cell';
 import { provideSTWidgets } from '@delon/abc/st';
 import { authSimpleInterceptor, provideAuth } from '@delon/auth';
@@ -30,7 +30,7 @@ import { zh_CN as zorroLang } from 'ng-zorro-antd/i18n';
 
 import { ICONS } from '../style-icons';
 import { ICONS_AUTO } from '../style-icons-auto';
-import { provideBindAuthRefresh } from './core/net';
+import { provideStartup } from './core';
 import { routes } from './routes/routes';
 
 /**

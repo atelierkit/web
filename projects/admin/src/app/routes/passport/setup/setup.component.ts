@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { PassportService, StartupService, apiErrorMessage } from '@core';
+import { PassportService, apiErrorMessage } from '@core';
 import { ReuseTabService } from '@delon/abc/reuse-tab';
 import { MatchControl } from '@delon/util/form';
 import { PASSWORD_MAX, PASSWORD_MIN, passwordValidator } from '@shared';
@@ -12,6 +12,8 @@ import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { finalize } from 'rxjs';
+
+import { StartupService } from '../../../core';
 
 /**
  * 创建管理员页面

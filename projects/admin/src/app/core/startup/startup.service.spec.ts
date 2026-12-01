@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { DEFAULT_APP_NAME, SiteService, type SiteInfo } from '@core';
 import { ReuseTabService } from '@delon/abc/reuse-tab';
 import { ACLService } from '@delon/acl';
 import { DA_SERVICE_TOKEN } from '@delon/auth';
@@ -9,8 +10,6 @@ import { Observable, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StartupService } from './startup.service';
-import { DEFAULT_APP_NAME, type SiteInfo } from '../site/site.format';
-import { SiteService } from '../site/site.service';
 
 /** 运行时配置，注：只承载后端地址，应用名称与说明由管理员在后台维护 */
 const CONFIG = { baseUrl: '//localhost:3000/' };
