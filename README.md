@@ -443,6 +443,27 @@ spec:
 > 后端侧的全部环境变量（`POSTGRES_*`、`REDIS_*`、`SETUP_TOKEN`、`SETTING_KEY` 等）见 `atelierkit/api` README 的「环境变量参考」，
 > 与本仓库无关 —— web 只需要知道「后端地址是什么」。
 
+### 7. 发版：等镜像就绪后自动重建
+
+CI 出镜像要 3–6 分钟（install + 三组浏览器测试 + 两/三次 docker build）。`deploy/wait-and-deploy.sh`
+把「等人盯着 CI」换成「脚本自己等镜像」——推完代码执行一次即可，它轮询 `docker pull`，就绪后自动重建并回报版本：
+
+```bash
+# 服务器上（脚本装在 /data/scripts/atelierkit/）
+bash /data/scripts/atelierkit/wait-and-deploy.sh web sha-1a2b3c4      # admin-web
+bash /data/scripts/atelierkit/wait-and-deploy.sh api sha-1a2b3c4      # main-api
+bash /data/scripts/atelierkit/wait-and-deploy.sh student             # student-web（默认标签 student）
+bash /data/scripts/atelierkit/wait-and-deploy.sh web sha-1a2b3c4 --dry-run   # 只等镜像，不重建
+```
+
+- `INTERVAL`（默认 30s）与 `WAIT`（默认 900s）可覆盖；**超时不会静默**，会打印最后一次 pull 的错误行，
+  用于区分「镜像还没推上来」与「鉴权/网络坏了」。
+- 重建**一律带 `--force`**：`start-web.sh` 用「拉取前后本地镜像 ID 是否变化」判断要不要重建，
+  而这个脚本已经先 pull 过了，那个判据必然失效（会误判成「镜像没变」）。代价是几秒钟重建，
+  换「调用结束即新版本」的确定结论。
+- 脚本只认 `deploy.env` 里的容器名（`CONTAINER`），目标目录按 `api` / `web` / `student` 映射，
+  与 §1–§5 的部署方式无关（它只调本目录的 `start-*.sh`）。
+
 ## 首次使用：创建管理员
 
 刚部署好、后端还没建号时，**打不开登录页，会直接停在「创建管理员账号」页**：
