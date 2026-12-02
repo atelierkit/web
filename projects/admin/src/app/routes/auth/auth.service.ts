@@ -96,6 +96,8 @@ export interface UserCreatePayload {
 
 /** 用户修改信息，注：管理端不含改密，改密走用户自己的设置页或邮箱重置 */
 export interface UserUpdatePayload {
+  /** 登录用户名，注：可选，不传表示不改；改后不影响该用户当前会话 */
+  username?: string;
   /** 昵称 */
   name?: string;
   /** 头像URL */

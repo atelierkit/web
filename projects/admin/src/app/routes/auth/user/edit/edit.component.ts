@@ -14,6 +14,8 @@ import {
   PASSWORD_MAX,
   PASSWORD_MIN,
   PASSWORD_PATTERN,
+  USERNAME_RE,
+  normalizeUsername,
   UserAvatar,
 } from '@shared';
 import { NzMessageService } from 'ng-zorro-antd/message';
@@ -22,9 +24,6 @@ import { NzUploadFile, NzUploadModule } from 'ng-zorro-antd/upload';
 import { catchError, map, of } from 'rxjs';
 
 import { AuthRole, AuthService, UserCreatePayload, UserUpdatePayload } from '../../auth.service';
-
-/** 用户名规则，注：与后端 USERNAME_RE 保持一致（后端入库前统一转小写） */
-const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
 
 /** 用户弹窗入参 */
 interface UserEditData {
@@ -85,8 +84,8 @@ export class AuthUserEditComponent implements OnInit {
         title: '用户名',
         maxLength: 20,
         pattern: USERNAME_RE.source,
-        // 注：编辑态用户名是登录凭据、不可改，只读化由下方 ui 控制
-        readOnly: this.editable,
+        // 注：新建与编辑都可改 —— 改名只要求「不与他人重复」，由后端判重；
+        // 令牌按用户ID识别，改名不会让该用户当前登录失效
       },
       password: {
         type: 'string',
@@ -122,7 +121,7 @@ export class AuthUserEditComponent implements OnInit {
         : {}),
     },
     // 注：必填项与后端 DTO 对齐 —— 新建只有用户名+密码必填，其余可选；
-    // 编辑态只提交改动字段，全部可选（用户名只读展示，后端 update 不接收用户名）
+    // 编辑态全部可选，用户名提交了才会改（后端 `UserManageUpdateDto.username` 可选）
     required: this.editable ? [] : ['username', 'password'],
   };
 
@@ -130,8 +129,6 @@ export class AuthUserEditComponent implements OnInit {
   readonly ui: SFUISchema = {
     $username: {
       placeholder: '登录用户名（3-20 位字母、数字、下划线或短横线）',
-      // 编辑态把「只读」落在 ui 层，避免登录凭据被误改
-      readOnly: this.editable,
     },
     $password: { placeholder: '初始密码（8-64 位，含字母和数字）' },
     $name: { placeholder: '缺省取用户名' },
@@ -228,8 +225,9 @@ export class AuthUserEditComponent implements OnInit {
     /** 电子邮箱，注：空串表示清空（后端转 NULL，避免撞唯一索引） */
     const email = String(value['email'] ?? '').trim();
     if (this.recordId) {
-      /** 更新信息，注：不含用户名、密码与头像 —— 改密走用户自己的设置页或邮箱重置，头像走上传接口 */
+      /** 更新信息，注：不含密码与头像 —— 改密走用户自己的设置页或邮箱重置，头像走上传接口 */
       const payload: UserUpdatePayload = {
+        username: normalizeUsername(String(value['username'] ?? '')),
         name: String(value['name'] ?? '').trim(),
         email,
         status: value['status'] as boolean,
@@ -244,9 +242,7 @@ export class AuthUserEditComponent implements OnInit {
     }
     /** 创建信息，注：用户名提交前转小写，密码明文交由服务端校验与哈希；头像创建后单独上传 */
     const payload: UserCreatePayload = {
-      username: String(value['username'] ?? '')
-        .trim()
-        .toLowerCase(),
+      username: normalizeUsername(String(value['username'] ?? '')),
       password: String(value['password'] ?? ''),
       name: String(value['name'] ?? '').trim(),
       email,

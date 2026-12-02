@@ -1,7 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { apiErrorMessage } from '@core';
 import { SFSchema, SFUISchema } from '@delon/form';
-import { AvatarUploadService, SHARED_IMPORTS, UserAvatar } from '@shared';
+import {
+  AvatarUploadService,
+  SHARED_IMPORTS,
+  USERNAME_RE,
+  UserAvatar,
+  checkUsername,
+  normalizeUsername,
+} from '@shared';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzUploadFile, NzUploadModule } from 'ng-zorro-antd/upload';
 import { finalize } from 'rxjs';
@@ -12,8 +19,10 @@ import { ProfileUser, UserService } from '../user.service';
 /**
  * 基本资料组件
  *
- * 注 1：只允许改昵称与头像 —— 状态与角色归管理端（`/auth/user`），这里提交上去也会被后端 DTO 剥掉
- * 注 2：登录用户名是登录凭据，只读展示
+ * 注 1：只允许改昵称、登录用户名与头像 —— 状态与角色归管理端（`/auth/user`），
+ *      这里提交上去也会被后端 DTO 剥掉
+ * 注 2：登录用户名可以自己改（只要求不与其他账号重复，冲突由后端回 409），
+ *      改后令牌仍按用户ID识别，当前会话不受影响
  * 注 3：表单为 `null` 时模板显示加载态，取数失败时置空对象，避免一直转圈
  * 注 4：头像不再让用户填地址 —— 走上传，前端先裁成 256×256 的正方形再提交，
  *      否则用户传一张 4MB 的手机原图，页头加载会明显拖慢
@@ -47,7 +56,12 @@ export class UserBasicComponent implements OnInit {
   /** 表单配置 */
   readonly schema: SFSchema = {
     properties: {
-      username: { type: 'string', title: '登录用户名' },
+      username: {
+        type: 'string',
+        title: '登录用户名',
+        maxLength: 20,
+        pattern: USERNAME_RE.source,
+      },
       email: { type: 'string', title: '邮箱' },
       name: { type: 'string', title: '昵称', minLength: 1, maxLength: 30 },
       status: { type: 'string', title: '状态' },
@@ -57,13 +71,13 @@ export class UserBasicComponent implements OnInit {
       lastLoginAt: { type: 'number', title: '最后登录时间' },
       lastSessionAt: { type: 'number', title: '最后会话时间' },
     },
-    required: ['name'],
+    required: ['name', 'username'],
   };
 
   /** 表单样式配置 */
   readonly ui: SFUISchema = {
     '*': { spanLabelFixed: 140, size: 'large', grid: { span: 24 } },
-    $username: { widget: 'text' },
+    $username: { placeholder: '登录用户名（可修改，不可与其他账号重复）' },
     $email: { widget: 'text', placeholder: '未绑定邮箱，可到「更换邮箱」绑定' },
     $name: { placeholder: '展示在页头与用户列表里的名字' },
     $status: { widget: 'text' },
@@ -128,16 +142,25 @@ export class UserBasicComponent implements OnInit {
       this.msgSrv.warning('昵称不能为空！');
       return;
     }
+    /** 登录用户名，注：格式先在前端挡掉，是否重复只能由后端判定 */
+    const username = normalizeUsername(String(value['username'] ?? ''));
+    /** 用户名格式问题 */
+    const usernameError = checkUsername(username);
+    if (usernameError) {
+      this.msgSrv.warning(usernameError);
+      return;
+    }
     this.saving.set(true);
     this.userSrv
-      .update({ name })
+      .update({ name, username })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
           this.msgSrv.success('信息修改完成');
           // 页头与侧栏都读 SettingsService，改完立即写回，不必刷新整页
           this.nickname.set(name);
-          this.userSrv.syncProfile({ name });
+          this.username.set(username);
+          this.userSrv.syncProfile({ name, username });
           this.load();
         },
         error: (err: unknown) =>

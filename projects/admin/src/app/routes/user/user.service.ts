@@ -40,6 +40,12 @@ export interface ProfileUser {
 export interface ProfileUpdatePayload {
   /** 昵称 */
   name: string;
+  /**
+   * 登录用户名，注：可选 —— 不传表示不改。
+   * 允许用户自己改登录名（只要求不与他人重复，冲突时后端回 409）；
+   * 令牌按用户ID识别，改名不会让当前会话失效。
+   */
+  username?: string;
   /** 头像，注：可选 —— 不传表示保持原值；头像单独走上传接口，这里一般只提交昵称 */
   avatar?: string;
 }
@@ -93,7 +99,7 @@ export class UserService {
    *
    * @param patch 变更的字段
    */
-  syncProfile(patch: Partial<Pick<ProfileUser, 'name' | 'avatar' | 'email'>>): void {
+  syncProfile(patch: Partial<Pick<ProfileUser, 'username' | 'name' | 'avatar' | 'email'>>): void {
     this.settingsSrv.setUser({ ...this.settingsSrv.user, ...patch });
   }
 

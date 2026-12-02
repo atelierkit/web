@@ -9,6 +9,7 @@ export * from './avatar/avatar-upload.service';
 export * from './utils/avatar';
 export * from './utils/token';
 export * from './utils/password';
+export * from './utils/username';
 export * from './utils/result';
 export * from './utils/yuan';
 export * from './utils/date';
