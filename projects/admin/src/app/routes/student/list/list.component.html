@@ -84,3 +84,81 @@
     }
   </ng-container>
 </nz-modal>
+
+<nz-modal
+  [nzVisible]="!!relationTarget()"
+  nzTitle="家长关联"
+  [nzFooter]="null"
+  (nzOnCancel)="closeRelations()"
+  nzWidth="560"
+>
+  <!-- 注：主体必须走 *nzModalContent（同上面的绑定弹窗），否则只渲染标题 -->
+  <ng-container *nzModalContent>
+    @if (relationTarget(); as target) {
+      <p>
+        关联到 <strong>{{ target.name }}</strong
+        >。关联后该家长登录就能看到这个孩子的错题与统计（范围由后端 scopeOf 过滤）。
+      </p>
+
+      <nz-spin [nzSpinning]="relationsLoading()">
+        @if (relationRows().length) {
+          <ul class="relation-list">
+            @for (row of relationRows(); track row.id) {
+              <li class="relation-item">
+                <span class="relation-name">{{ relationNameOf(row) }}</span>
+                <nz-tag nzColor="green">已关联</nz-tag>
+                <button
+                  nz-button
+                  nzType="link"
+                  nzDanger
+                  type="button"
+                  (click)="removeRelation(row.id)"
+                >
+                  解除
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="hint">还没有家长关联这个孩子。</p>
+        }
+      </nz-spin>
+
+      <nz-select
+        class="account-select"
+        [ngModel]="selectedParentId()"
+        (ngModelChange)="selectedParentId.set($event)"
+        nzShowSearch
+        nzAllowClear
+        nzPlaceHolder="选择家长账号"
+      >
+        @for (account of parentChoices(); track account.id) {
+          <nz-option [nzValue]="account.id" [nzLabel]="parentLabelOf(account)" />
+        }
+      </nz-select>
+
+      @if (!parentChoices().length) {
+        <p class="hint">
+          没有可关联的家长账号：请先在「访问控制 → 用户管理」创建一个 parent
+          角色账号，或该账号已关联过。
+        </p>
+      } @else {
+        <p class="hint">候选只包含 parent 角色、且尚未关联该学生的账号。</p>
+      }
+
+      <div class="modal-foot">
+        <button nz-button type="button" (click)="closeRelations()">关闭</button>
+        <button
+          nz-button
+          type="button"
+          nzType="primary"
+          [nzLoading]="relationSaving()"
+          [disabled]="selectedParentId() === null"
+          (click)="confirmRelation()"
+        >
+          关联
+        </button>
+      </div>
+    }
+  </ng-container>
+</nz-modal>

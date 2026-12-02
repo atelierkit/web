@@ -38,6 +38,22 @@ export interface AccountRow {
   roles: string[];
 }
 
+/** 家长关联，注：字段与后端 `StudentRelationView` 一一对应 */
+export interface RelationRow {
+  /** 关联ID */
+  id: number;
+  /** 账号ID（家长） */
+  userId: number;
+  /** 关系类型（parent / teacher） */
+  relation: string;
+  /** 状态（pending / active / revoked），注：解除不删行，历史仍会查出来 */
+  status: string;
+  /** 发起方（student / admin） */
+  source: string;
+  /** 生效时间（毫秒） */
+  confirmedAt: number;
+}
+
 /**
  * 学生档案与账号绑定服务
  *
@@ -113,5 +129,44 @@ export class StudentService {
    */
   unbindAccount(studentId: number): Observable<StudentRow> {
     return this.http.delete<StudentRow>(`student/${studentId}/account`);
+  }
+
+  /**
+   * 某学生的家长关联
+   *
+   * 注：后端返回**全部**关联（含已解除的历史行），前端只展示 `status === 'active'` 的；
+   * 不在这里过滤，是为了让「解除过又重绑」的场景能保留可追溯的视图。
+   *
+   * @param studentId 学生ID
+   * @returns 关联列表
+   */
+  listRelations(studentId: number): Observable<RelationRow[]> {
+    return this.http.get<RelationRow[]>(`student/${studentId}/relations`);
+  }
+
+  /**
+   * 关联家长账号
+   *
+   * 注：后端只接受具备 `parent` 角色的账号，且重复关联幂等（返回既有行）。
+   *
+   * @param studentId 学生ID
+   * @param userId 家长账号ID
+   * @returns 关联
+   */
+  bindRelation(studentId: number, userId: number): Observable<RelationRow> {
+    return this.http.post<RelationRow>(`student/${studentId}/relations`, { userId });
+  }
+
+  /**
+   * 解除家长关联
+   *
+   * 注：解除是「置为 revoked」而不是删行，学生与错题数据不受影响。
+   *
+   * @param studentId 学生ID
+   * @param relationId 关联ID
+   * @returns 是否成功
+   */
+  unbindRelation(studentId: number, relationId: number): Observable<{ ok: boolean }> {
+    return this.http.delete<{ ok: boolean }>(`student/${studentId}/relations/${relationId}`);
   }
 }

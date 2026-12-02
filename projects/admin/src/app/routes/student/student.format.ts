@@ -1,4 +1,4 @@
-import type { AccountRow, StudentPayload, StudentRow } from './student.service';
+import type { AccountRow, RelationRow, StudentPayload, StudentRow } from './student.service';
 
 /** 建档 / 编辑表单取值 */
 export interface StudentForm {
@@ -14,6 +14,14 @@ export interface StudentAccountRow extends StudentRow {
   accountUsername: string;
   /** 账号昵称，未绑定为空串 */
   accountName: string;
+}
+
+/** 家长关联行：关联 + 家长账号信息 */
+export interface StudentRelationRow extends RelationRow {
+  /** 家长登录名，账号已删时为空串 */
+  parentUsername: string;
+  /** 家长昵称，账号已删时为空串 */
+  parentName: string;
 }
 
 /**
@@ -159,4 +167,87 @@ export function buildStudentPayload(form: StudentForm): StudentPayload {
     name: (form.name ?? '').trim(),
     grade: (form.grade ?? '').trim(),
   };
+}
+
+/**
+ * 是否家长角色账号
+ *
+ * @param account 登录账号
+ * @returns 是否具备 parent 角色
+ */
+export function isParentAccount(account: AccountRow): boolean {
+  return (account.roles ?? []).includes('parent');
+}
+
+/**
+ * 只保留仍生效的关联
+ *
+ * 注：后端返回全部关联（含 revoked 历史行），列表与「是否已关联」的判定都只认 active，
+ * 否则解除过的家长会一直显示在名单里、且无法再次关联。
+ *
+ * @param relations 全部关联
+ * @returns 生效中的关联
+ */
+export function activeRelationsOf(relations: RelationRow[]): RelationRow[] {
+  return relations.filter((item) => item.status === 'active');
+}
+
+/**
+ * 关联行补上家长账号名
+ *
+ * @param relations 全部关联（本函数内部只取 active）
+ * @param accounts 全部账号
+ * @returns 带账号名的关联行
+ */
+export function buildRelationRows(
+  relations: RelationRow[],
+  accounts: AccountRow[],
+): StudentRelationRow[] {
+  /** 账号索引 */
+  const index = new Map(accounts.map((item) => [item.id, item]));
+  return activeRelationsOf(relations).map((relation) => {
+    /** 家长账号，注：账号被删时取不到 */
+    const account = index.get(relation.userId);
+    return {
+      ...relation,
+      parentUsername: account?.username ?? '',
+      parentName: account?.name ?? '',
+    };
+  });
+}
+
+/**
+ * 可关联到指定学生的家长候选
+ *
+ * 规则：具备 `parent` 角色；且当前没有生效中的关联（解除过的可以重新关联）。
+ *
+ * @param accounts 全部账号
+ * @param relations 该学生的全部关联
+ * @returns 候选账号
+ */
+export function relationCandidates(accounts: AccountRow[], relations: RelationRow[]): AccountRow[] {
+  /** 已关联的账号ID */
+  const related = new Set(activeRelationsOf(relations).map((item) => item.userId));
+  return accounts.filter((account) => isParentAccount(account) && !related.has(account.id));
+}
+
+/**
+ * 关联行的显示文本
+ *
+ * 注：只依赖「账号ID + 账号名」三个字段，因此解除弹窗里的临时行也能复用。
+ *
+ * @param row 关联行（或任何带 userId / parentUsername / parentName 的行）
+ * @returns 形如 `wife（妈妈）`；账号已删时退回 `账号 #12`
+ */
+export function relationText(row: {
+  userId: number;
+  parentUsername: string;
+  parentName: string;
+}): string {
+  if (!row.parentUsername) {
+    return `账号 #${row.userId}`;
+  }
+  return row.parentName && row.parentName !== row.parentUsername
+    ? `${row.parentUsername}（${row.parentName}）`
+    : row.parentUsername;
 }

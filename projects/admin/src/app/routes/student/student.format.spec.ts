@@ -3,15 +3,20 @@ import { describe, expect, it } from 'vitest';
 import {
   accountLabel,
   accountText,
+  activeRelationsOf,
   bindableAccounts,
   boundStudentOf,
+  buildRelationRows,
   buildStudentPayload,
   buildStudentRows,
   checkStudentForm,
+  isParentAccount,
   isStudentAccount,
+  relationCandidates,
+  relationText,
   studentFormOf,
 } from './student.format';
-import type { AccountRow, StudentRow } from './student.service';
+import type { AccountRow, RelationRow, StudentRow } from './student.service';
 
 /**
  * 造一个学生
@@ -141,5 +146,107 @@ describe('建档 / 编辑表单', () => {
       name: '小明',
       grade: '七年级',
     });
+  });
+});
+
+/**
+ * 造一条家长关联
+ *
+ * @param partial 覆盖字段
+ * @returns 关联
+ */
+function relationOf(partial: Partial<RelationRow> = {}): RelationRow {
+  return {
+    id: 1,
+    userId: 3,
+    relation: 'parent',
+    status: 'active',
+    source: 'admin',
+    confirmedAt: 0,
+    ...partial,
+  };
+}
+
+describe('isParentAccount', () => {
+  it('只认 parent 角色', () => {
+    expect(isParentAccount(accountOf({ roles: ['parent'] }))).toBe(true);
+    expect(isParentAccount(accountOf({ roles: ['admin'] }))).toBe(false);
+    expect(isParentAccount(accountOf({ roles: [] }))).toBe(false);
+  });
+});
+
+describe('activeRelationsOf', () => {
+  it('滤掉已解除的行（后端会把历史行一起返回）', () => {
+    const rows = [relationOf({ id: 1 }), relationOf({ id: 2, status: 'revoked' })];
+
+    expect(activeRelationsOf(rows).map((row) => row.id)).toEqual([1]);
+  });
+});
+
+describe('buildRelationRows', () => {
+  it('补上家长登录名与昵称', () => {
+    const rows = buildRelationRows(
+      [relationOf({ userId: 3 })],
+      [accountOf({ id: 3, username: 'wife', name: '妈妈', roles: ['parent'] })],
+    );
+
+    expect(rows[0].parentUsername).toBe('wife');
+    expect(rows[0].parentName).toBe('妈妈');
+  });
+
+  it('账号被删时留空串，而不是整行消失', () => {
+    const rows = buildRelationRows([relationOf({ userId: 99 })], []);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].parentUsername).toBe('');
+  });
+
+  it('只返回生效中的关联', () => {
+    const rows = buildRelationRows(
+      [relationOf({ id: 1 }), relationOf({ id: 2, status: 'revoked' })],
+      [accountOf({ id: 3, username: 'wife', roles: ['parent'] })],
+    );
+
+    expect(rows.map((row) => row.id)).toEqual([1]);
+  });
+});
+
+describe('relationCandidates', () => {
+  it('只含 parent 角色、且未在生效关联里', () => {
+    const accounts = [
+      accountOf({ id: 3, username: 'wife', roles: ['parent'] }),
+      accountOf({ id: 4, username: 'wife2', roles: ['parent'] }),
+      accountOf({ id: 5, username: 'son', roles: ['student'] }),
+      accountOf({ id: 6, username: 'me', roles: ['admin'] }),
+    ];
+
+    const value = relationCandidates(accounts, [relationOf({ userId: 3 })]);
+
+    expect(value.map((account) => account.username)).toEqual(['wife2']);
+  });
+
+  it('解除过的家长可以重新关联', () => {
+    const accounts = [accountOf({ id: 3, username: 'wife', roles: ['parent'] })];
+
+    const value = relationCandidates(accounts, [relationOf({ userId: 3, status: 'revoked' })]);
+
+    expect(value.map((account) => account.id)).toEqual([3]);
+  });
+});
+
+describe('relationText', () => {
+  it('有昵称时拼成「登录名（昵称）」', () => {
+    expect(relationText({ userId: 3, parentUsername: 'wife', parentName: '妈妈' })).toBe(
+      'wife（妈妈）',
+    );
+  });
+
+  it('昵称与登录名相同、或昵称为空时只显示登录名', () => {
+    expect(relationText({ userId: 3, parentUsername: 'wife', parentName: 'wife' })).toBe('wife');
+    expect(relationText({ userId: 3, parentUsername: 'wife', parentName: '' })).toBe('wife');
+  });
+
+  it('账号已删时退回账号ID，不显示空白', () => {
+    expect(relationText({ userId: 12, parentUsername: '', parentName: '' })).toBe('账号 #12');
   });
 });

@@ -75,4 +75,34 @@ describe('StudentService', () => {
     expect(req.request.body).toEqual({ name: '小明', grade: '八年级' });
     req.flush({ id: 7 });
   });
+
+  it('家长关联走 GET student/:id/relations（原样返回，含已解除的历史行）', () => {
+    /** 后端返回 */
+    const rows = [
+      { id: 1, userId: 3, relation: 'parent', status: 'active', source: 'admin', confirmedAt: 1 },
+      { id: 2, userId: 4, relation: 'parent', status: 'revoked', source: 'admin', confirmedAt: 0 },
+    ];
+    service.listRelations(7).subscribe((value) => expect(value).toEqual(rows));
+
+    const req = http.expectOne('student/7/relations');
+    expect(req.request.method).toBe('GET');
+    req.flush(rows);
+  });
+
+  it('关联家长走 POST student/:id/relations，body 只有 userId', () => {
+    service.bindRelation(7, 3).subscribe();
+
+    const req = http.expectOne('student/7/relations');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ userId: 3 });
+    req.flush({ id: 1, userId: 3, relation: 'parent', status: 'active' });
+  });
+
+  it('解除关联走 DELETE student/:id/relations/:relationId', () => {
+    service.unbindRelation(7, 1).subscribe();
+
+    const req = http.expectOne('student/7/relations/1');
+    expect(req.request.method).toBe('DELETE');
+    req.flush({ ok: true });
+  });
 });
