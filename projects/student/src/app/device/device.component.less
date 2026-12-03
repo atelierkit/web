@@ -1,0 +1,281 @@
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+}
+
+.page-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 40px;
+}
+
+.back {
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--stu-border);
+  border-radius: 10px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--stu-text);
+  background: var(--stu-bg-elevated);
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.intro {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--stu-border);
+  border-radius: var(--stu-radius);
+  background: var(--stu-bg-elevated);
+}
+
+.intro-lead {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--stu-text-secondary);
+}
+
+.steps code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--stu-text);
+  word-break: break-all;
+  background: #f2f3f5;
+}
+
+.warn {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--stu-border);
+  font-size: 13px;
+  color: #b26a00;
+}
+
+.issued {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid #ffd591;
+  border-radius: var(--stu-radius);
+  background: #fff7e6;
+}
+
+.issued-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.issued-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.issued-hint {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  color: #ad6800;
+}
+
+.config {
+  overflow-x: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #e6e8eb;
+  word-break: break-all;
+  white-space: pre-wrap;
+  background: #1f2329;
+}
+
+.issued-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #cf1322;
+  background: #fff1f0;
+}
+
+.list {
+  margin-top: 20px;
+}
+
+.list-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.list-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.count {
+  font-size: 13px;
+  color: var(--stu-text-secondary);
+}
+
+.empty {
+  margin: 12px 0 0;
+  padding: 24px 16px;
+  border: 1px dashed var(--stu-border);
+  border-radius: var(--stu-radius);
+  font-size: 14px;
+  color: var(--stu-text-secondary);
+  text-align: center;
+}
+
+.items {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  padding: 12px 14px;
+  border: 1px solid var(--stu-border);
+  border-radius: var(--stu-radius);
+  background: var(--stu-bg-elevated);
+}
+
+.item-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.item-name {
+  font-weight: 600;
+}
+
+.item-prefix {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--stu-text-secondary);
+  background: #f2f3f5;
+}
+
+.state {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.state-active {
+  color: #12813f;
+  background: #e8f8ee;
+}
+
+.state-revoked {
+  color: #6b7280;
+  background: #f2f3f5;
+}
+
+.state-expired {
+  color: #b26a00;
+  background: #fff7e6;
+}
+
+.item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--stu-text-secondary);
+}
+
+.revoke {
+  cursor: pointer;
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  padding: 4px 10px;
+  border: 1px solid var(--stu-border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: #cf1322;
+  background: transparent;
+}
+
+.revoke:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.create,
+.primary,
+.plain,
+.ghost {
+  cursor: pointer;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.primary {
+  border: 1px solid #1668dc;
+  color: #fff;
+  background: #1668dc;
+}
+
+.plain {
+  border: 1px solid var(--stu-border);
+  color: var(--stu-text);
+  background: var(--stu-bg-elevated);
+}
+
+.ghost {
+  padding: 5px 10px;
+  border: 1px solid var(--stu-border);
+  font-size: 13px;
+  color: var(--stu-text-secondary);
+  background: transparent;
+}
+
+.create {
+  width: 100%;
+  margin-top: 12px;
+  border: 1px dashed #1668dc;
+  color: #1668dc;
+  background: #f0f6ff;
+}
+
+.create:disabled {
+  cursor: not-allowed;
+  border-color: var(--stu-border);
+  color: var(--stu-text-secondary);
+  background: #f7f8fa;
+}

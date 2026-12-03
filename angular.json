@@ -158,7 +158,7 @@
             "inlineStyleLanguage": "less",
             "outputPath": "dist/student",
             "assets": ["projects/student/src/assets"],
-            "styles": ["projects/student/src/styles.less"],
+            "styles": ["node_modules/katex/dist/katex.min.css", "projects/student/src/styles.less"],
             "stylePreprocessorOptions": {
               "includePaths": ["node_modules/"]
             }

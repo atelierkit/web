@@ -33,6 +33,7 @@ function itemOf(partial: Partial<WrongQuestionItem> = {}): WrongQuestionItem {
     reviewCount: 2,
     nextReviewAt: 0,
     intervalDays: 1,
+    hasAnalysis: true,
     ...partial,
   };
 }

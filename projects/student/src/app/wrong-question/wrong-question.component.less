@@ -1,7 +1,6 @@
 .page {
-  max-width: 760px;
   margin: 0 auto;
-  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  padding: 16px 24px calc(32px + env(safe-area-inset-bottom));
 }
 
 .page-head {
@@ -31,6 +30,56 @@
   border: 1px solid var(--stu-border);
   border-radius: 12px;
   background: var(--stu-bg-elevated);
+}
+
+/**
+ * 主区：小屏单列（筛选在上），桌面左栏筛选 + 右栏列表
+ *
+ * 断点只设 768px 一档（`teach-project-plan-2026-11-27.md` §7.3(b)）。
+ * 用 Grid 而不是给每块写 media query —— 布局切换只在一处发生。
+ */
+.layout {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.results {
+  /* 注：grid 子项默认 min-width:auto，长题干会把整列撑出容器 */
+  min-width: 0;
+}
+
+.layout .list {
+  margin-top: 0;
+}
+
+@media (min-width: 768px) {
+  .layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .filters {
+    position: sticky;
+    top: 16px;
+    margin-top: 0;
+  }
+
+  /* 侧栏里一行一个控件，比横排更像筛选栏 */
+  .filters .filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filters .search,
+  .filters .field {
+    min-width: 0;
+  }
+
+  .filters .primary {
+    width: 100%;
+  }
 }
 
 .filter-row {
@@ -102,7 +151,13 @@
 
 .list {
   display: grid;
+
+  /* 注：卡片自适应分列 —— 1920 宽约 4 列、1024 约 2 列、手机 1 列。
+   * 不把单列拉满：题干一行超过 100 字反而不好读，这一点和后台表格不同。
+   * `align-items: start` 让展开答案的卡片各自变高，不把整行拉齐。 */
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
   gap: 12px;
+  align-items: start;
   margin: 16px 0 0;
   padding: 0;
   list-style: none;
@@ -251,4 +306,25 @@
   font-size: 14px;
   color: var(--stu-text-secondary);
   background: transparent;
+}
+
+.item-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.item-actions .toggle {
+  margin-top: 0;
+}
+
+.detail {
+  font-size: 13px;
+  color: #1668dc;
+  text-decoration: none;
+}
+
+.detail-empty {
+  color: var(--stu-text-secondary);
 }

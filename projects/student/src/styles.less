@@ -40,3 +40,50 @@ body {
   background: var(--stu-bg);
   -webkit-font-smoothing: antialiased;
 }
+
+/**
+ * 错题解析的富文本
+ *
+ * 注：这段样式**必须放全局**。内容由 `renderRichText()` 生成并经 `innerHTML` 插入，
+ * 元素上没有组件作用域属性（`_ngcontent-*`），组件的 emulated 样式选不中它们。
+ * 用 `stu-` 前缀限定作用范围，避免影响其它页面。
+ */
+.stu-rich {
+  font-size: 15px;
+  line-height: 1.8;
+
+  p {
+    margin: 0 0 10px;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 10px;
+    padding-left: 22px;
+  }
+
+  li {
+    margin: 2px 0;
+  }
+
+  code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 13px;
+    background: #f2f3f5;
+  }
+
+  .katex {
+    font-size: 1.05em;
+  }
+
+  /* 注：长公式在窄屏上要能横向滚动，否则会把页面撑出横向滚动条 */
+  .katex-display {
+    overflow: auto hidden;
+    margin: 10px 0;
+  }
+}

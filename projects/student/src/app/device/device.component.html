@@ -1,0 +1,87 @@
+<div class="page">
+  <header class="page-head">
+    <button class="back" type="button" aria-label="返回" (click)="back()">←</button>
+    <h1 class="title">我的设备</h1>
+  </header>
+
+  <section class="intro">
+    <p class="intro-lead">在电脑上用 WorkBuddy 录错题之前，先给它一把钥匙。</p>
+    <ol class="steps">
+      <li>点「生成新密钥」，下载 <code>capture.env</code>；</li>
+      <li>把文件放进 <code>C:\Users\你的用户名\.workbuddy\teach\</code>；</li>
+      <li>在 WorkBuddy 里说「录这道错题」，再把图片交给它。</li>
+    </ol>
+    <p class="warn">密钥相当于密码，只显示这一次。不要发到聊天里，也不要提交到 git。</p>
+  </section>
+
+  @if (issued(); as created) {
+    <section class="issued">
+      <div class="issued-head">
+        <h2>新密钥已生成</h2>
+        <button class="ghost" type="button" (click)="dismiss()">我已保存</button>
+      </div>
+      <p class="issued-hint">关掉这块提示后就再也看不到明文了，只能重新生成。</p>
+      <pre class="config">{{ created.config }}</pre>
+      <div class="issued-actions">
+        <button class="plain" type="button" (click)="copyConfig()">
+          {{ copied() ? '已复制' : '复制内容' }}
+        </button>
+        <button class="primary" type="button" (click)="downloadConfig()">下载 capture.env</button>
+      </div>
+    </section>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <section class="list">
+    <div class="list-head">
+      <h2>已登记的电脑</h2>
+      <span class="count">{{ activeCount() }}/3 有效</span>
+    </div>
+
+    @if (loading()) {
+      <p class="empty">加载中…</p>
+    } @else if (!rows().length) {
+      <p class="empty">还没有设备。生成密钥后，那台电脑就能帮你录错题。</p>
+    } @else {
+      <ul class="items">
+        @for (row of rows(); track row.id) {
+          <li class="item">
+            <div class="item-main">
+              <span class="item-name">{{ row.name }}</span>
+              <code class="item-prefix">{{ row.keyPrefix }}…</code>
+              <span [class]="'state state-' + row.state">{{ row.stateLabel }}</span>
+            </div>
+            <div class="item-meta">
+              <span>{{ row.createdText }} 生成</span>
+              <span>{{ row.lastUsedText }}</span>
+              <span>{{ row.expiryText }}</span>
+            </div>
+            @if (row.state !== 'revoked') {
+              <button
+                class="revoke"
+                type="button"
+                [disabled]="busy()"
+                (click)="revoke(row.id, row.name)"
+              >
+                撤销
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <button class="create" type="button" [disabled]="busy() || limitReached()" (click)="create()">
+      @if (limitReached()) {
+        已达 3 把上限，请先撤销不用的
+      } @else if (busy()) {
+        生成中…
+      } @else {
+        生成新密钥
+      }
+    </button>
+  </section>
+</div>

@@ -46,6 +46,12 @@ export class HomeComponent implements OnInit {
       ready: true,
       link: '/stats',
     },
+    {
+      text: '我的设备',
+      desc: '给电脑授权，用它录错题',
+      ready: true,
+      link: '/device',
+    },
   ];
 
   /** 加载概览 */

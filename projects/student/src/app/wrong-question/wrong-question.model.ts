@@ -30,6 +30,8 @@ export interface WrongQuestionItem {
   nextReviewAt: number;
   /** 当前间隔（天） */
   intervalDays: number;
+  /** 是否已有解析，注：列表不返回解析正文，只给这个标记 */
+  hasAnalysis: boolean;
 }
 
 /** 列表接口返回 */
@@ -46,4 +48,35 @@ export interface KnowledgeOption {
   id: string;
   /** 名称 */
   name: string;
+}
+
+/** 思维链的一步 */
+export interface ThinkingStep {
+  /** 这一步做什么 */
+  title: string;
+  /** 这一步怎么做、为什么 */
+  detail: string;
+}
+
+/**
+ * 错题详情
+ *
+ * 注：列表接口刻意**不返回** `solution` / `thinkingChain`（20 条 × 每条 8000 字会撑大响应），
+ * 只给 `hasAnalysis`；正文走详情接口。
+ */
+export interface WrongQuestionDetail extends WrongQuestionItem {
+  /** 题干 LaTeX */
+  stemLatex: string;
+  /** 错误情况 */
+  errorAnalysis: string;
+  /** 正确解法 */
+  solution: string;
+  /** 解题思维链 */
+  thinkingChain: ThinkingStep[] | null;
+  /** 解析来源 */
+  solutionSource: string;
+  /** 是否有解析 */
+  hasAnalysis: boolean;
+  /** 创建时间 */
+  createdAt: number;
 }

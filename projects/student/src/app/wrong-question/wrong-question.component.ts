@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import {
   buildQuery,
@@ -27,13 +27,15 @@ import {
  *
  * 注 1：恒定传 `draft=false` —— 草稿是 agent 识别后还没人核对的内容，不该给学生看。
  * 注 2：筛选变化后回到第 1 页并清空旧数据；“加载更多”只追加，不重置滚动位置。
- * 注 3：详情不跳页，点「展开答案」就地展开 —— 手机上来回跳转会把位置丢掉。
+ * 注 3：列表内只展开答案速览；解析正文（错误情况 / 正确思路 / 思维链）走详情页 ——
+ * 一次 20 条把正文全带出来会让响应膨胀十倍，也不适合在小屏上读。
  */
 @Component({
   selector: 'stu-wrong-question',
   templateUrl: './wrong-question.component.html',
   styleUrl: './wrong-question.component.less',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
 })
 export class WrongQuestionComponent implements OnInit {
   private readonly router = inject(Router);

@@ -1,0 +1,83 @@
+<div class="page">
+  <header class="page-head">
+    <button class="back" type="button" aria-label="返回" (click)="back()">←</button>
+    <h1 class="title">错题详情</h1>
+    @if (question()) {
+      <span [class]="'state state-' + tone()">{{ statusText() }}</span>
+    }
+  </header>
+
+  @if (loading()) {
+    <p class="empty">加载中…</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (question(); as q) {
+    <div class="layout">
+      <section class="card question">
+        <h2 class="card-title">题目</h2>
+        <p class="stem">{{ q.stem }}</p>
+
+        @if (q.stemLatex) {
+          <div class="formula stu-rich" [innerHTML]="stemHtml()"></div>
+        }
+
+        @if (optionLines().length) {
+          <ul class="options">
+            @for (line of optionLines(); track $index) {
+              <li>{{ line }}</li>
+            }
+          </ul>
+        }
+
+        <div class="answers">
+          <div class="answer">
+            <span class="answer-label">正确答案</span>
+            <strong class="answer-value">{{ q.answer || '—' }}</strong>
+          </div>
+          <div class="answer">
+            <span class="answer-label">我的作答</span>
+            <span class="answer-value" [class.struck]="q.answerStruck">
+              {{ q.studentAnswer || '—' }}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <div class="analysis">
+        <section class="card">
+          <h2 class="card-title">我错在哪</h2>
+          @if (q.errorAnalysis) {
+            <div class="stu-rich" [innerHTML]="errorHtml()"></div>
+          } @else {
+            <p class="muted">这道题还没有解析。可以重拍一张更清晰的，让电脑重新整理一次。</p>
+          }
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">正确思路</h2>
+          @if (q.solution) {
+            <div class="stu-rich" [innerHTML]="solutionHtml()"></div>
+          } @else {
+            <p class="muted">暂无解析。</p>
+          }
+
+          @if (steps().length) {
+            <h3 class="steps-title">一步一步想</h3>
+            <ol class="steps">
+              @for (step of steps(); track $index) {
+                <li class="step">
+                  <span class="step-title">{{ step.title }}</span>
+                  <div class="stu-rich" [innerHTML]="step.html"></div>
+                </li>
+              }
+            </ol>
+          }
+
+          @if (q.solutionSource === 'agent') {
+            <p class="ai-note">解析由 AI 整理，仅供复习参考 —— 有疑问可以问老师。</p>
+          }
+        </section>
+      </div>
+    </div>
+  }
+</div>
